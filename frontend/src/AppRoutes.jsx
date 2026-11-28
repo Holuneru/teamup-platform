@@ -10,6 +10,7 @@ import Dashboard from "./pages/Dashboard";
 import Home from "./pages/Home";
 import UserProfile from "./pages/UserProfile";
 import EditProfile from "./pages/EditProfile";
+import Resume from "./pages/Resume";
 
 import Projects from "./pages/Projects";
 import ProjectDetails from "./pages/ProjectDetails";
@@ -92,6 +93,11 @@ export default function AppRoutes() {
                 <Route
                     path="/profile/edit"
                     element={<EditProfile />}
+                />
+
+                <Route
+                    path="/resume"
+                    element={<Resume />}
                 />
 
                 <Route

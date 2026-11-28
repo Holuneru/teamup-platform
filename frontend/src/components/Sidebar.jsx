@@ -12,7 +12,8 @@ import {
     GraduationCap,
     ChevronDown,
     Compass,
-    FolderOpen
+    FolderOpen,
+    FileText
 } from "lucide-react";
 
 import "./sidebar.css";
@@ -29,6 +30,7 @@ export default function Sidebar() {
             items: [
                 { name: "Главная", path: "/dashboard", icon: House },
                 { name: "Профиль", path: "/profile", icon: User },
+                { name: "Резюме", path: "/resume", icon: FileText },
                 { name: "Поиск людей", path: "/people", icon: Users }
             ]
         },

@@ -8,7 +8,7 @@
 - Основной профиль использует `spring.jpa.hibernate.ddl-auto: update`, поэтому Hibernate может дополнять схему. Flyway при этом также применяет SQL-миграции при старте.
 - Тесты используют профиль `test`: H2 в режиме PostgreSQL, `ddl-auto: create-drop`, Flyway отключён.
 
-Историческая особенность: миграции `V1`–`V5` добавляют объекты к схеме, созданной Hibernate. Полная схема «с нуля» только миграциями пока не описывается. При изменении сущностей нужно проверять и JPA-модель, и миграции.
+Историческая особенность: миграции `V1`–`V7` дополняют схему, созданную Hibernate. `V8` создаёт таблицы резюме полностью. Полная схема «с нуля» только миграциями пока не описывается. При изменении сущностей нужно проверять и JPA-модель, и миграции.
 
 ## Сущности и таблицы
 
@@ -16,6 +16,10 @@
 |---|---|---|
 | `User` | `users` | Пользователи платформы |
 | `Skill` | `skills` | Навыки |
+| `Resume` | `resumes` | Резюме пользователя |
+| `ResumeExperience` | `resume_experiences` | Опыт работы в резюме |
+| `ResumeProject` | `resume_projects` | Проекты в резюме |
+| `ResumeEducation` | `resume_education` | Образование в резюме |
 | `Project` | `projects` | Проекты |
 | `ProjectMember` | `project_members` | Членство в проекте |
 | `ProjectApplication` | `project_applications` | Заявки на участие |
@@ -32,6 +36,7 @@
 Связующие таблицы:
 
 - `user_skills` — `User` ↔ `Skill`;
+- `resume_skills` — `Resume` ↔ `Skill`;
 - `project_members` — отдельная сущность членства (scalar `projectId`/`userId`);
 - `project_required_skills` — `Project` ↔ `Skill` (генерируется Hibernate для `requiredSkills`);
 - `mentor_skills` — `Mentor` ↔ `Skill`.
@@ -72,6 +77,90 @@
 |---|---|---|
 | `id` | Long | PK, identity |
 | `name` | String | NOT NULL, UNIQUE |
+
+---
+
+## resumes
+
+| Поле | Тип | Ограничения | Описание |
+|---|---|---|---|
+| `id` | Long | PK, identity | Идентификатор |
+| `user_id` | Long | NOT NULL, UNIQUE | Владелец резюме |
+| `desired_role` | String(140) | | Желаемая роль |
+| `summary` | String(2000) | | Раздел «О себе» |
+| `status` | Enum | NOT NULL | `DRAFT` / `PUBLISHED` |
+| `participation_format` | Enum | | `ONLINE` / `OFFLINE` / `BOTH` |
+| `availability` | String(140) | | Доступность |
+| `github_url` | String(300) | | Ссылка на GitHub |
+| `portfolio_url` | String(300) | | Портфолио |
+| `created_at` | LocalDateTime | NOT NULL, updatable=false | Дата создания |
+| `updated_at` | LocalDateTime | NOT NULL | Дата обновления |
+
+Связи:
+
+- ManyToMany → `Skill` через `resume_skills`;
+- OneToMany → `ResumeExperience`, `ResumeProject`, `ResumeEducation` с каскадным удалением. При сохранении резюме дочерние списки заменяются целиком.
+
+Одно резюме на пользователя обеспечивается уникальным ограничением `resumes_user_unique (user_id)` и проверкой в сервисе.
+
+---
+
+## resume_skills
+
+| Поле | Тип | Ограничения |
+|---|---|---|
+| `resume_id` | Long | NOT NULL, часть составного PK |
+| `skill_id` | Long | NOT NULL, часть составного PK |
+
+---
+
+## resume_experiences
+
+| Поле | Тип | Ограничения | Описание |
+|---|---|---|---|
+| `id` | Long | PK, identity | Идентификатор |
+| `resume_id` | Long | NOT NULL | Резюме |
+| `organization` | String(140) | NOT NULL | Организация |
+| `position` | String(140) | NOT NULL | Должность |
+| `start_period` | String(7) | NOT NULL | Начало, `ГГГГ-ММ` |
+| `end_period` | String(7) | | Окончание, пусто — по настоящее время |
+| `description` | String(1000) | | Описание |
+| `sort_order` | Integer | NOT NULL | Порядок в разделе |
+
+Индекс: `resume_id`.
+
+---
+
+## resume_projects
+
+| Поле | Тип | Ограничения |
+|---|---|---|
+| `id` | Long | PK, identity |
+| `resume_id` | Long | NOT NULL |
+| `title` | String(140) | NOT NULL |
+| `link` | String(300) | |
+| `role` | String(140) | |
+| `description` | String(1000) | |
+| `sort_order` | Integer | NOT NULL |
+
+Индекс: `resume_id`.
+
+---
+
+## resume_education
+
+| Поле | Тип | Ограничения |
+|---|---|---|
+| `id` | Long | PK, identity |
+| `resume_id` | Long | NOT NULL |
+| `institution` | String(140) | NOT NULL |
+| `program` | String(140) | |
+| `start_period` | String(7) | `ГГГГ-ММ` |
+| `end_period` | String(7) | `ГГГГ-ММ` |
+| `description` | String(1000) | |
+| `sort_order` | Integer | NOT NULL |
+
+Индекс: `resume_id`.
 
 ---
 
@@ -290,6 +379,7 @@
 | V5 | `create_project_tasks.sql` | Таблица задач проекта |
 | V6 | `extend_notification_types.sql` | Расширение типов уведомлений |
 | V7 | `add_task_event_notification_types.sql` | Повторно задаёт тот же CHECK-набор типов |
+| V8 | `create_resumes.sql` | Таблицы резюме `resumes`, `resume_skills`, `resume_experiences`, `resume_projects`, `resume_education` |
 
 `V6` и `V7` содержат одинаковый CHECK-набор; `V7` не добавляет новых значений. Файл `V1` использует PostgreSQL-блок `DO $$` и несовместим с H2, поэтому в тестах Flyway отключён.
 
