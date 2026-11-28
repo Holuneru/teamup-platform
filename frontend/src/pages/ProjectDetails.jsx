@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import api from "../api/axios";
 
 import Layout from "../components/Layout";
 import UserAvatar from "../components/UserAvatar";
+import ResumePreview from "../components/ResumePreview";
 import { useFeedback } from "../context/FeedbackContext";
 
 import "./project-details.css";
@@ -19,6 +20,15 @@ export default function ProjectDetails() {
     const [members, setMembers] = useState([]);
 
     const [applied, setApplied] = useState(false);
+
+    const [applyOpen, setApplyOpen] = useState(false);
+
+    const [resume, setResume] = useState(null);
+    const [resumeLoading, setResumeLoading] = useState(false);
+    const [attachResume, setAttachResume] = useState(false);
+
+    const [coverLetter, setCoverLetter] = useState("");
+    const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
 
@@ -40,23 +50,84 @@ export default function ProjectDetails() {
 
             }
 
+            try {
+
+                const applicationsRes = await api.get("/applications/my");
+
+                setApplied(
+                    (applicationsRes.data ?? []).some(
+                        application =>
+                            application.projectId === Number(id)
+                            && application.status === "PENDING"
+                    )
+                );
+
+            } catch (err) {
+
+                console.log(err);
+
+            }
+
         };
 
         fetchProject();
 
     }, [id]);
 
-    const handleApply = async () => {
+    const openApplyModal = async () => {
+
+        setCoverLetter("");
+        setApplyOpen(true);
+        setResumeLoading(true);
 
         try {
 
-            const user = JSON.parse(localStorage.getItem("user"));
+            const res = await api.get("/resume/me");
+
+            setResume(res.data);
+            setAttachResume(res.data?.status === "PUBLISHED");
+
+        } catch (err) {
+
+            if (err.response?.status !== 404) {
+                notify("Не удалось загрузить резюме.");
+            }
+
+            setResume(null);
+            setAttachResume(false);
+
+        } finally {
+
+            setResumeLoading(false);
+
+        }
+
+    };
+
+    const closeApplyModal = () => {
+
+        if (!submitting) {
+            setApplyOpen(false);
+        }
+
+    };
+
+    const handleApply = async (event) => {
+
+        event.preventDefault();
+
+        setSubmitting(true);
+
+        try {
 
             await api.post(`/projects/${id}/apply`, {
-                userId: user.id
+                resumeId: attachResume && resume?.status === "PUBLISHED" ? resume.id : null,
+                coverLetter: coverLetter.trim() ? coverLetter.trim() : null
             });
 
             setApplied(true);
+            setApplyOpen(false);
+            setCoverLetter("");
 
             notify("Заявка отправлена", "success");
 
@@ -64,15 +135,11 @@ export default function ProjectDetails() {
 
             console.log(err);
 
-            if (err.response?.data?.message) {
+            notify(err.response?.data?.message || "Не удалось отправить заявку.");
 
-                notify(err.response.data.message);
+        } finally {
 
-            } else {
-
-                notify("Вы уже отправляли заявку.");
-
-            }
+            setSubmitting(false);
 
         }
 
@@ -134,7 +201,7 @@ export default function ProjectDetails() {
 
                     <button
                         className="apply-button"
-                        onClick={handleApply}
+                        onClick={openApplyModal}
                         disabled={applied}
                     >
 
@@ -277,6 +344,157 @@ export default function ProjectDetails() {
                     )}
 
                 </section>
+
+                {applyOpen && (
+
+                    <div
+                        className="apply-modal-backdrop"
+                        onMouseDown={event => {
+                            if (event.target === event.currentTarget) {
+                                closeApplyModal();
+                            }
+                        }}
+                    >
+
+                        <form
+                            className="apply-modal"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="apply-modal-title"
+                            onSubmit={handleApply}
+                        >
+
+                            <header className="apply-modal-header">
+
+                                <div>
+
+                                    <span className="apply-modal-eyebrow">ОТКЛИК</span>
+
+                                    <h2 id="apply-modal-title">Заявка на участие</h2>
+
+                                    <p>{project.title}</p>
+
+                                </div>
+
+                            </header>
+
+                            <section className="apply-modal-section">
+
+                                <h3>Резюме</h3>
+
+                                {resumeLoading ? (
+
+                                    <p className="apply-modal-hint">Загружаем резюме...</p>
+
+                                ) : resume ? (
+
+                                    resume.status === "PUBLISHED" ? (
+
+                                        <>
+
+                                            <label className="apply-modal-check">
+
+                                                <input
+                                                    type="checkbox"
+                                                    checked={attachResume}
+                                                    onChange={event => setAttachResume(event.target.checked)}
+                                                />
+
+                                                Приложить резюме «{resume.desiredRole || "Без роли"}»
+
+                                            </label>
+
+                                            {attachResume && <ResumePreview resume={resume} />}
+
+                                        </>
+
+                                    ) : (
+
+                                        <p className="apply-modal-hint">
+
+                                            Резюме сохранено как черновик.{" "}
+
+                                            <Link to="/resume" onClick={closeApplyModal}>
+                                                Опубликуйте его
+                                            </Link>
+
+                                            , чтобы приложить к отклику.
+
+                                        </p>
+
+                                    )
+
+                                ) : (
+
+                                    <p className="apply-modal-hint">
+
+                                        Резюме не заполнено.{" "}
+
+                                        <Link to="/resume" onClick={closeApplyModal}>
+                                            Заполнить резюме
+                                        </Link>
+
+                                        {" "}— необязательно, отклик можно отправить и без него.
+
+                                    </p>
+
+                                )}
+
+                            </section>
+
+                            <section className="apply-modal-section">
+
+                                <label className="apply-modal-label" htmlFor="apply-cover-letter">
+
+                                    Сопроводительное письмо
+
+                                </label>
+
+                                <textarea
+                                    id="apply-cover-letter"
+                                    rows={5}
+                                    maxLength={1000}
+                                    value={coverLetter}
+                                    onChange={event => setCoverLetter(event.target.value)}
+                                    placeholder="Почему хотите участвовать и чем можете быть полезны"
+                                />
+
+                                <span className="apply-modal-counter">
+                                    {coverLetter.length}/1000
+                                </span>
+
+                            </section>
+
+                            <div className="apply-modal-actions">
+
+                                <button
+                                    type="button"
+                                    className="apply-modal-cancel"
+                                    onClick={closeApplyModal}
+                                    disabled={submitting}
+                                >
+
+                                    Отмена
+
+                                </button>
+
+                                <button
+                                    type="submit"
+                                    className="apply-modal-submit"
+                                    disabled={submitting || resumeLoading}
+                                >
+
+                                    {submitting ? "Отправляем..." : "Отправить отклик"}
+
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                    </div>
+
+                )}
 
             </div>
 

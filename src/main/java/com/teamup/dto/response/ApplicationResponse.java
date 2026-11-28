@@ -14,9 +14,17 @@ public class ApplicationResponse {
 
     private Long projectId;
 
+    private String projectTitle;
+
     private UserShortResponse applicant;
 
     private ApplicationStatus status;
 
+    private String coverLetter;
+
+    private ResumeSnapshot resume;
+
     private LocalDateTime createdAt;
+
+    private LocalDateTime updatedAt;
 }

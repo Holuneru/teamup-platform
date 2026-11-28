@@ -1,5 +1,6 @@
 package com.teamup.dto.request;
 
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -7,6 +8,8 @@ import lombok.Setter;
 @Setter
 public class CreateApplicationRequest {
 
-    private Long userId;
+    private Long resumeId;
 
+    @Size(max = 1000)
+    private String coverLetter;
 }

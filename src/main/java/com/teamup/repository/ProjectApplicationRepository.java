@@ -13,9 +13,18 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
 
     List<ProjectApplication> findByProjectId(Long projectId);
 
+    List<ProjectApplication> findByProjectIdOrderByCreatedAtDesc(Long projectId);
+
+    List<ProjectApplication> findByProjectIdAndStatusOrderByCreatedAtDesc(
+            Long projectId,
+            ApplicationStatus status
+    );
+
+    List<ProjectApplication> findByUserIdOrderByCreatedAtDesc(Long userId);
+
     Optional<ProjectApplication> findByProjectIdAndUserId(Long projectId, Long userId);
 
-        Optional<ProjectApplication> findTopByProjectIdAndUserIdOrderByCreatedAtDesc(Long projectId, Long userId);
+    Optional<ProjectApplication> findTopByProjectIdAndUserIdOrderByCreatedAtDesc(Long projectId, Long userId);
 
     List<ProjectApplication> findByProjectIdAndStatus(
             Long projectId,
@@ -30,5 +39,4 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
     void deleteByProjectIdAndUserId(Long projectId, Long userId);
 
     void deleteByProjectId(Long projectId);
-
 }

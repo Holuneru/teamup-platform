@@ -7,11 +7,14 @@ import com.teamup.entity.ProjectInvitation;
 import com.teamup.entity.User;
 import com.teamup.enums.ApplicationStatus;
 import com.teamup.enums.InvitationStatus;
+import com.teamup.mapper.ResumeMapper;
 import com.teamup.repository.ProjectApplicationRepository;
 import com.teamup.repository.ProjectInvitationRepository;
 import com.teamup.repository.ProjectMemberRepository;
 import com.teamup.repository.ProjectRepository;
+import com.teamup.repository.ResumeRepository;
 import com.teamup.repository.UserRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,6 +60,14 @@ class ProjectApplicationServiceAuthorizationTest {
     private ProjectMemberService memberService;
     @Mock
     private ProjectRepository projectRepository;
+    @Mock
+    private ResumeRepository resumeRepository;
+    @Mock
+    private ResumeMapper resumeMapper;
+    @Mock
+    private ObjectMapper objectMapper;
+    @Mock
+    private NotificationService notificationService;
 
     @InjectMocks
     private ProjectApplicationService service;
@@ -130,7 +141,7 @@ class ProjectApplicationServiceAuthorizationTest {
                         .build()));
 
         CreateApplicationRequest request = new CreateApplicationRequest();
-        request.setUserId(OTHER_USER_ID);
+        request.setCoverLetter("  Хочу в команду  ");
 
         service.apply(PROJECT_ID, request);
 
@@ -139,6 +150,7 @@ class ProjectApplicationServiceAuthorizationTest {
         verify(applicationRepository).save(captor.capture());
         assertEquals(APPLICANT_ID, captor.getValue().getUserId());
         assertEquals(ApplicationStatus.PENDING, captor.getValue().getStatus());
+        assertEquals("Хочу в команду", captor.getValue().getCoverLetter());
     }
 
     @Test

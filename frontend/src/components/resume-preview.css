@@ -1,0 +1,138 @@
+.resume-preview {
+
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    padding: 16px;
+
+    border-radius: 12px;
+
+    background: #f8fafc;
+
+    color: #374151;
+
+    font-size: 14px;
+
+    line-height: 1.55;
+
+}
+
+.resume-preview-meta {
+
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+
+    color: #6b7280;
+
+    font-size: 12px;
+
+}
+
+.resume-preview-summary {
+
+    margin: 0;
+
+    white-space: pre-line;
+
+}
+
+.resume-preview-skills {
+
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+
+}
+
+.resume-preview-skills span {
+
+    padding: 5px 11px;
+
+    border-radius: 999px;
+
+    background: #eef2ff;
+
+    color: #2563eb;
+
+    font-size: 12px;
+    font-weight: 600;
+
+}
+
+.resume-preview-section {
+
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+}
+
+.resume-preview-section h4 {
+
+    margin: 0;
+
+    color: #111827;
+
+    font-size: 13px;
+
+    text-transform: uppercase;
+    letter-spacing: .04em;
+
+}
+
+.resume-preview-section article {
+
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    padding-left: 10px;
+
+    border-left: 2px solid #e5e7eb;
+
+}
+
+.resume-preview-section article p {
+
+    margin: 4px 0 0;
+
+    color: #4b5563;
+
+    white-space: pre-line;
+
+}
+
+.resume-preview-section article a {
+
+    color: #2563eb;
+
+    font-size: 12px;
+
+}
+
+.resume-preview-period {
+
+    color: #6b7280;
+
+    font-size: 12px;
+
+}
+
+.resume-preview-links {
+
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+
+    font-size: 13px;
+    font-weight: 600;
+
+}
+
+.resume-preview-links a {
+
+    color: #2563eb;
+
+}

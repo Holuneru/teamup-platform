@@ -6,10 +6,31 @@ import { useFeedback } from "../context/FeedbackContext";
 
 import Layout from "../components/Layout";
 import UserAvatar from "../components/UserAvatar";
+import ResumePreview from "../components/ResumePreview";
 
 import api from "../api/axios";
 
 import "./project-manage.css";
+
+const STATUS_LABELS = {
+    PENDING: "Новая",
+    ACCEPTED: "Принят",
+    REJECTED: "Отклонён",
+    REMOVED: "Снята"
+};
+
+const STATUS_FILTERS = [
+    { value: "PENDING", label: "Новые" },
+    { value: "ACCEPTED", label: "Принятые" },
+    { value: "REJECTED", label: "Отклонённые" },
+    { value: "ALL", label: "Все" }
+];
+
+const statusClass = status => `application-status ${String(status || "").toLowerCase()}`;
+
+const formatDate = value => (
+    value ? new Date(value).toLocaleDateString("ru-RU") : "—"
+);
 
 export default function ProjectManage() {
 
@@ -20,6 +41,8 @@ export default function ProjectManage() {
     const { notify, confirm } = useFeedback();
 
     const [applications, setApplications] = useState([]);
+    const [applicationFilter, setApplicationFilter] = useState("PENDING");
+    const [processingApplicationId, setProcessingApplicationId] = useState(null);
     const [members, setMembers] = useState([]);
     const [projectTitle, setProjectTitle] = useState("");
     const [projectDescription, setProjectDescription] = useState("");
@@ -60,9 +83,7 @@ export default function ProjectManage() {
                 )),
             api.get(`/projects/${id}/applications`)
             .then(res => {
-                setApplications(
-                    res.data.filter(app => app.status === "PENDING")
-                );
+                setApplications(res.data ?? []);
             })
             .catch(err =>
                 console.error(
@@ -86,31 +107,35 @@ export default function ProjectManage() {
         loadData();
     }, [loadData]);
 
-    const accept = (appId) => {
+    const accept = async applicationId => {
 
-        api.post(`/projects/applications/${appId}/accept`)
-            .then(() => loadData())
-            .catch(err =>
-                console.error(
-                    "Ошибка при принятии:",
-                    err.response?.status,
-                    err.response?.data ?? err.message
-                )
-            );
+        setProcessingApplicationId(applicationId);
+
+        try {
+            await api.post(`/projects/applications/${applicationId}/accept`);
+            notify("Участник принят в команду", "success");
+            await loadData();
+        } catch (error) {
+            notify(error.response?.data?.message || "Не удалось принять заявку.");
+        } finally {
+            setProcessingApplicationId(null);
+        }
 
     };
 
-    const reject = (appId) => {
+    const reject = async applicationId => {
 
-        api.post(`/projects/applications/${appId}/reject`)
-            .then(() => loadData())
-            .catch(err =>
-                console.error(
-                    "Ошибка при отклонении:",
-                    err.response?.status,
-                    err.response?.data ?? err.message
-                )
-            );
+        setProcessingApplicationId(applicationId);
+
+        try {
+            await api.post(`/projects/applications/${applicationId}/reject`);
+            notify("Заявка отклонена", "success");
+            await loadData();
+        } catch (error) {
+            notify(error.response?.data?.message || "Не удалось отклонить заявку.");
+        } finally {
+            setProcessingApplicationId(null);
+        }
 
     };
 
@@ -191,6 +216,11 @@ export default function ProjectManage() {
         }
     };
 
+    const pendingCount = applications.filter(app => app.status === "PENDING").length;
+    const visibleApplications = applicationFilter === "ALL"
+        ? applications
+        : applications.filter(app => app.status === applicationFilter);
+
     return (
 
         <Layout>
@@ -226,7 +256,7 @@ export default function ProjectManage() {
                         onClick={() => setActiveSection("applications")}
                         aria-pressed={activeSection === "applications"}
                     >
-                        Новые заявки <span>{applications.length}</span>
+                        Новые заявки <span>{pendingCount}</span>
                     </button>
                     <button
                         className={activeSection === "team" ? "active" : ""}
@@ -253,21 +283,74 @@ export default function ProjectManage() {
                                 <span className="manage-eyebrow">ВХОДЯЩИЕ</span>
                                 <h2 id="manage-applications-title">Заявки на участие</h2>
                             </div>
-                            <span className="manage-count">{applications.length} ожидают решения</span>
+                            <span className="manage-count">{pendingCount} ожидают решения</span>
                         </div>
-                        {applications.length === 0 ? (
-                            <div className="empty-state">Новых заявок пока нет.</div>
-                        ) : applications.map(app => (
-                            <article key={app.id} className="manage-card">
-                                <UserAvatar user={app.applicant} />
-                                <div className="manage-applicant-actions">
-                                    <button className="reject-button" onClick={() => reject(app.id)}>
-                                        Отклонить
-                                    </button>
-                                    <button className="accept-button" onClick={() => accept(app.id)}>
-                                        Принять в команду
-                                    </button>
+                        <div className="manage-application-filters" role="group" aria-label="Фильтр заявок">
+                            {STATUS_FILTERS.map(filter => (
+                                <button
+                                    key={filter.value}
+                                    type="button"
+                                    className={applicationFilter === filter.value ? "active" : ""}
+                                    onClick={() => setApplicationFilter(filter.value)}
+                                    aria-pressed={applicationFilter === filter.value}
+                                >
+                                    {filter.label}
+                                </button>
+                            ))}
+                        </div>
+                        {visibleApplications.length === 0 ? (
+                            <div className="empty-state">
+                                {applicationFilter === "PENDING"
+                                    ? "Новых заявок пока нет."
+                                    : "Заявок с таким статусом нет."}
+                            </div>
+                        ) : visibleApplications.map(app => (
+                            <article key={app.id} className="manage-card manage-application-card">
+                                <div className="manage-application-main">
+                                    <div className="manage-application-head">
+                                        <UserAvatar user={app.applicant} />
+                                        <span className={statusClass(app.status)}>
+                                            {STATUS_LABELS[app.status] || app.status}
+                                        </span>
+                                    </div>
+                                    <p className="manage-application-date">
+                                        Отправлена {formatDate(app.createdAt)}
+                                        {app.updatedAt && app.status !== "PENDING" && (
+                                            <> · решение {formatDate(app.updatedAt)}</>
+                                        )}
+                                    </p>
+                                    {app.coverLetter && (
+                                        <p className="manage-application-letter">{app.coverLetter}</p>
+                                    )}
+                                    {app.resume ? (
+                                        <details className="manage-application-resume">
+                                            <summary>
+                                                Резюме: {app.resume.desiredRole || "без роли"}
+                                            </summary>
+                                            <ResumePreview resume={app.resume} />
+                                        </details>
+                                    ) : (
+                                        <p className="manage-application-no-resume">Без резюме</p>
+                                    )}
                                 </div>
+                                {app.status === "PENDING" && (
+                                    <div className="manage-applicant-actions">
+                                        <button
+                                            className="reject-button"
+                                            onClick={() => reject(app.id)}
+                                            disabled={processingApplicationId === app.id}
+                                        >
+                                            Отклонить
+                                        </button>
+                                        <button
+                                            className="accept-button"
+                                            onClick={() => accept(app.id)}
+                                            disabled={processingApplicationId === app.id}
+                                        >
+                                            Принять в команду
+                                        </button>
+                                    </div>
+                                )}
                             </article>
                         ))}
                     </section>

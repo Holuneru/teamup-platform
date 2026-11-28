@@ -206,9 +206,17 @@
 | `project_id` | Long | Проект |
 | `user_id` | Long | Заявитель |
 | `status` | Enum | `PENDING` / `ACCEPTED` / `REJECTED` / `REMOVED` |
+| `resume_id` | Long | Резюме, приложенное к отклику (nullable) |
+| `resume_snapshot` | TEXT | JSON-снимок резюме на момент отклика (nullable) |
+| `cover_letter` | String(1000) | Сопроводительное письмо (nullable) |
 | `created_at` | LocalDateTime | Дата подачи |
+| `updated_at` | LocalDateTime | Дата последнего изменения статуса |
 
-`REMOVED` означает, что участник был исключён; после этого можно подать новую заявку.
+`REMOVED` означает, что участник был исключён. Активной считается только заявка в статусе `PENDING`: пока она есть, повторный отклик запрещён. После `REJECTED` или `REMOVED` можно подать новую заявку, прежняя запись сохраняется.
+
+Снимок резюме хранится в `resume_snapshot` как JSON, поэтому правки резюме не меняют уже отправленные отклики. Если снимок повреждён, API отдаёт `resume: null`, не прерывая загрузку списка.
+
+Индексы: `(user_id, created_at)`, `(project_id, status)`.
 
 ---
 
@@ -380,6 +388,7 @@
 | V6 | `extend_notification_types.sql` | Расширение типов уведомлений |
 | V7 | `add_task_event_notification_types.sql` | Повторно задаёт тот же CHECK-набор типов |
 | V8 | `create_resumes.sql` | Таблицы резюме `resumes`, `resume_skills`, `resume_experiences`, `resume_projects`, `resume_education` |
+| V9 | `extend_project_applications.sql` | Поля отклика `resume_id`, `resume_snapshot`, `cover_letter`, `updated_at` и индексы |
 
 `V6` и `V7` содержат одинаковый CHECK-набор; `V7` не добавляет новых значений. Файл `V1` использует PostgreSQL-блок `DO $$` и несовместим с H2, поэтому в тестах Flyway отключён.
 

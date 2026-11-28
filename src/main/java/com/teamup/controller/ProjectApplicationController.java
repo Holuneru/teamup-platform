@@ -3,7 +3,9 @@ package com.teamup.controller;
 import com.teamup.dto.request.CreateApplicationRequest;
 import com.teamup.dto.response.ApplicationResponse;
 import com.teamup.dto.response.ProjectMemberResponse;
+import com.teamup.enums.ApplicationStatus;
 import com.teamup.service.ProjectApplicationService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -23,7 +25,7 @@ public class ProjectApplicationController {
     @ResponseStatus(HttpStatus.CREATED)
     public ApplicationResponse apply(
             @PathVariable Long projectId,
-            @RequestBody(required = false) CreateApplicationRequest request
+            @Valid @RequestBody(required = false) CreateApplicationRequest request
     ) {
         return service.apply(projectId, request);
     }
@@ -31,9 +33,10 @@ public class ProjectApplicationController {
     //APPLICATIONS
     @GetMapping("/{projectId}/applications")
     public List<ApplicationResponse> getApplications(
-            @PathVariable Long projectId
+            @PathVariable Long projectId,
+            @RequestParam(required = false) ApplicationStatus status
     ) {
-        return service.getByProject(projectId);
+        return service.getByProject(projectId, status);
     }
 
     //ACCEPT

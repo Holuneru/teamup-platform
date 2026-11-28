@@ -13,7 +13,8 @@ import {
     ChevronDown,
     Compass,
     FolderOpen,
-    FileText
+    FileText,
+    Send
 } from "lucide-react";
 
 import "./sidebar.css";
@@ -42,6 +43,7 @@ export default function Sidebar() {
                 { name: "Поиск проектов", path: "/projects", icon: Search },
                 { name: "Мои проекты", path: "/my-projects", icon: Folder },
                 { name: "Где я участник", path: "/participating-projects", icon: Users },
+                { name: "Мои отклики", path: "/my-applications", icon: Send },
                 { name: "Создать проект", path: "/create-project", icon: SquarePlus }
             ]
         },

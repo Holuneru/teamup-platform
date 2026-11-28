@@ -26,14 +26,30 @@ public class ProjectApplication {
     @Enumerated(EnumType.STRING)
     private ApplicationStatus status;
 
+    private Long resumeId;
+
+    @Column(columnDefinition = "TEXT")
+    private String resumeSnapshot;
+
+    @Column(length = 1000)
+    private String coverLetter;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    private LocalDateTime updatedAt;
 
     @PrePersist
     public void prePersist() {
         createdAt = LocalDateTime.now();
+        updatedAt = createdAt;
         if (status == null) {
             status = ApplicationStatus.PENDING;
         }
+    }
+
+    @PreUpdate
+    public void preUpdate() {
+        updatedAt = LocalDateTime.now();
     }
 }

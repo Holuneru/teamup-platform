@@ -576,3 +576,118 @@
         width: 100%;
     }
 }
+
+.manage-application-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.manage-application-filters button {
+    padding: 6px 12px;
+    border: 1px solid #e2e8e4;
+    border-radius: 999px;
+    background: #fff;
+    color: #69776f;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.manage-application-filters button:hover {
+    background: #f0f5f1;
+}
+
+.manage-application-filters button.active {
+    border-color: #2f6b4a;
+    background: #2f6b4a;
+    color: #fff;
+}
+
+.manage-application-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+}
+
+.manage-application-main {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.manage-application-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.application-status {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.application-status.pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.application-status.accepted {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.application-status.rejected {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.application-status.removed {
+    background: #e5e7eb;
+    color: #4b5563;
+}
+
+.manage-application-date {
+    margin: 0;
+    color: #8a978f;
+    font-size: 11px;
+}
+
+.manage-application-letter {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #f8faf9;
+    color: #3f4c44;
+    font-size: 13px;
+    line-height: 1.55;
+    white-space: pre-line;
+}
+
+.manage-application-no-resume {
+    margin: 0;
+    color: #9aa69e;
+    font-size: 11px;
+}
+
+.manage-application-resume summary {
+    color: #2f6b4a;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.manage-application-resume[open] summary {
+    margin-bottom: 10px;
+}
+
+.manage-application-card .manage-applicant-actions {
+    justify-content: flex-end;
+}
