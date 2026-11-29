@@ -56,60 +56,78 @@
 
 }
 
-.applications-sections {
+.applications-tabs {
 
     display: flex;
-    flex-direction: column;
-    gap: 30px;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    margin-bottom: 18px;
 
 }
 
-.applications-section {
+.applications-tabs button {
 
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-
-}
-
-.applications-section-header {
-
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 7px;
 
-    padding-bottom: 10px;
+    padding: 8px 14px;
 
-    border-bottom: 1px solid #e5e7eb;
+    border: 1px solid #e5e7eb;
+    border-radius: 999px;
+
+    background: white;
+    color: #4b5563;
+
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: .2s;
 
 }
 
-.applications-section-header h2 {
+.applications-tabs button:hover {
 
-    margin: 0;
-
-    color: #111827;
-    font-size: 18px;
+    border-color: #2563eb;
+    color: #2563eb;
 
 }
 
-.applications-section-count {
+.applications-tabs button.active {
+
+    border-color: #2563eb;
+    background: #2563eb;
+    color: white;
+
+}
+
+.applications-tabs button span {
 
     display: inline-flex;
     align-items: center;
     justify-content: center;
 
-    min-width: 24px;
-    height: 24px;
-    padding: 0 8px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
 
     border-radius: 999px;
 
-    background: #eef2ff;
-    color: #2563eb;
+    background: #f3f4f6;
+    color: #6b7280;
 
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
+
+}
+
+.applications-tabs button.active span {
+
+    background: rgba(255, 255, 255, .22);
+    color: white;
 
 }
 
@@ -147,7 +165,7 @@
 
 }
 
-.my-application-head h3 {
+.my-application-head h2 {
 
     margin: 0;
 

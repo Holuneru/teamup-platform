@@ -14,11 +14,12 @@ const STATUS_LABELS = {
     REMOVED: "Снята"
 };
 
-const STATUS_SECTIONS = [
-    { status: "PENDING", title: "Ожидают ответа" },
-    { status: "ACCEPTED", title: "Приняты" },
-    { status: "REJECTED", title: "Отклонены" },
-    { status: "REMOVED", title: "Сняты" }
+const TABS = [
+    { value: "ALL", label: "Все" },
+    { value: "PENDING", label: "Ожидаем" },
+    { value: "ACCEPTED", label: "Приняты" },
+    { value: "REJECTED", label: "Отклонены" },
+    { value: "REMOVED", label: "Сняты" }
 ];
 
 const statusClass = status => `my-application-status ${String(status || "").toLowerCase()}`;
@@ -27,32 +28,13 @@ const formatDate = value => (
     value ? new Date(value).toLocaleDateString("ru-RU") : "—"
 );
 
-const buildSections = applications => {
-
-    const sections = STATUS_SECTIONS
-        .map(section => ({
-            ...section,
-            items: applications.filter(application => application.status === section.status)
-        }))
-        .filter(section => section.items.length > 0);
-
-    const knownStatuses = new Set(STATUS_SECTIONS.map(section => section.status));
-    const other = applications.filter(application => !knownStatuses.has(application.status));
-
-    if (other.length > 0) {
-        sections.push({ status: "OTHER", title: "Другие", items: other });
-    }
-
-    return sections;
-
-};
-
 export default function MyApplications() {
 
     const { notify } = useFeedback();
 
     const [loading, setLoading] = useState(true);
     const [applications, setApplications] = useState([]);
+    const [activeTab, setActiveTab] = useState("ALL");
 
     const loadData = useCallback(async () => {
 
@@ -84,7 +66,13 @@ export default function MyApplications() {
 
     }, [loadData]);
 
-    const sections = buildSections(applications);
+    const countFor = value => value === "ALL"
+        ? applications.length
+        : applications.filter(application => application.status === value).length;
+
+    const visibleApplications = activeTab === "ALL"
+        ? applications
+        : applications.filter(application => application.status === activeTab);
 
     return (
 
@@ -128,82 +116,96 @@ export default function MyApplications() {
 
                 ) : (
 
-                    <div className="applications-sections">
+                    <>
 
-                        {sections.map(section => (
+                        <div
+                            className="applications-tabs"
+                            role="group"
+                            aria-label="Фильтр откликов по статусу"
+                        >
 
-                            <section
-                                key={section.status}
-                                className="applications-section"
-                                aria-labelledby={`applications-section-${section.status}`}
-                            >
+                            {TABS.map(tab => (
 
-                                <header className="applications-section-header">
-                                    <h2 id={`applications-section-${section.status}`}>
-                                        {section.title}
-                                    </h2>
-                                    <span className="applications-section-count">
-                                        {section.items.length}
-                                    </span>
-                                </header>
+                                <button
+                                    key={tab.value}
+                                    type="button"
+                                    className={activeTab === tab.value ? "active" : ""}
+                                    onClick={() => setActiveTab(tab.value)}
+                                    aria-pressed={activeTab === tab.value}
+                                >
 
-                                <div className="applications-list">
+                                    {tab.label}
+                                    <span>{countFor(tab.value)}</span>
 
-                                    {section.items.map(application => (
+                                </button>
 
-                                        <article key={application.id} className="my-application-card">
+                            ))}
 
-                                            <div className="my-application-head">
+                        </div>
 
-                                                <h3>{application.projectTitle || "Проект"}</h3>
+                        {visibleApplications.length === 0 ? (
 
-                                                <span className={statusClass(application.status)}>
-                                                    {STATUS_LABELS[application.status] || application.status}
-                                                </span>
+                            <div className="applications-empty">
+                                Откликов с таким статусом нет.
+                            </div>
 
-                                            </div>
+                        ) : (
 
-                                            <p className="my-application-date">
-                                                Отправлен {formatDate(application.createdAt)}
-                                                {application.updatedAt && application.status !== "PENDING" && (
-                                                    <> · решение {formatDate(application.updatedAt)}</>
-                                                )}
-                                            </p>
+                            <div className="applications-list">
 
-                                            {application.coverLetter && (
-                                                <p className="my-application-letter">
-                                                    {application.coverLetter}
-                                                </p>
+                                {visibleApplications.map(application => (
+
+                                    <article key={application.id} className="my-application-card">
+
+                                        <div className="my-application-head">
+
+                                            <h2>{application.projectTitle || "Проект"}</h2>
+
+                                            <span className={statusClass(application.status)}>
+                                                {STATUS_LABELS[application.status] || application.status}
+                                            </span>
+
+                                        </div>
+
+                                        <p className="my-application-date">
+                                            Отправлен {formatDate(application.createdAt)}
+                                            {application.updatedAt && application.status !== "PENDING" && (
+                                                <> · решение {formatDate(application.updatedAt)}</>
                                             )}
+                                        </p>
 
-                                            <div className="my-application-footer">
+                                        {application.coverLetter && (
+                                            <p className="my-application-letter">
+                                                {application.coverLetter}
+                                            </p>
+                                        )}
 
-                                                <span className="my-application-resume">
-                                                    {application.resume
-                                                        ? `Резюме: ${application.resume.desiredRole || "без роли"}`
-                                                        : "Без резюме"}
-                                                </span>
+                                        <div className="my-application-footer">
 
-                                                <Link
-                                                    className="my-application-open"
-                                                    to={`/projects/${application.projectId}`}
-                                                >
-                                                    Открыть проект
-                                                </Link>
+                                            <span className="my-application-resume">
+                                                {application.resume
+                                                    ? `Резюме: ${application.resume.desiredRole || "без роли"}`
+                                                    : "Без резюме"}
+                                            </span>
 
-                                            </div>
+                                            <Link
+                                                className="my-application-open"
+                                                to={`/projects/${application.projectId}`}
+                                            >
+                                                Открыть проект
+                                            </Link>
 
-                                        </article>
+                                        </div>
 
-                                    ))}
+                                    </article>
 
-                                </div>
+                                ))}
 
-                            </section>
+                            </div>
 
-                        ))}
+                        )}
 
-                    </div>
+                    </>
 
                 )}
 
