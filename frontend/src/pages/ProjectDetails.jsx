@@ -30,19 +30,50 @@ export default function ProjectDetails() {
     const [coverLetter, setCoverLetter] = useState("");
     const [submitting, setSubmitting] = useState(false);
 
+    const [loadError, setLoadError] = useState(null);
+    const [reloadToken, setReloadToken] = useState(0);
+
     useEffect(() => {
 
+        let cancelled = false;
+
         const fetchProject = async () => {
+
+            setLoadError(null);
+            setProject(null);
+            setMembers([]);
 
             try {
 
                 const res = await api.get(`/projects/${id}`);
 
+                if (cancelled) {
+                    return;
+                }
+
                 setProject(res.data);
+
+            } catch (err) {
+
+                if (cancelled) {
+                    return;
+                }
+
+                console.log(err);
+
+                setLoadError(err.response?.status === 404 ? "notFound" : "failed");
+
+                return;
+
+            }
+
+            try {
 
                 const membersRes = await api.get(`/projects/${id}/members`);
 
-                setMembers(membersRes.data);
+                if (!cancelled) {
+                    setMembers(membersRes.data ?? []);
+                }
 
             } catch (err) {
 
@@ -53,6 +84,10 @@ export default function ProjectDetails() {
             try {
 
                 const applicationsRes = await api.get("/applications/my");
+
+                if (cancelled) {
+                    return;
+                }
 
                 setApplied(
                     (applicationsRes.data ?? []).some(
@@ -72,7 +107,11 @@ export default function ProjectDetails() {
 
         fetchProject();
 
-    }, [id]);
+        return () => {
+            cancelled = true;
+        };
+
+    }, [id, reloadToken]);
 
     const openApplyModal = async () => {
 
@@ -145,13 +184,75 @@ export default function ProjectDetails() {
 
     };
 
+    if (loadError) {
+
+        const notFound = loadError === "notFound";
+
+        return (
+
+            <Layout>
+
+                <div className="project-details">
+
+                    <div className="project-error-state">
+
+                        <span className="project-error-eyebrow">ПРОЕКТ</span>
+
+                        <h1>
+                            {notFound ? "Проект не найден" : "Не удалось загрузить проект"}
+                        </h1>
+
+                        <p>
+                            {notFound
+                                ? "Возможно, проект был удалён или ссылка устарела."
+                                : "Проверьте подключение и попробуйте ещё раз."}
+                        </p>
+
+                        <div className="project-error-actions">
+
+                            {notFound ? (
+                                <>
+                                    <Link className="project-error-primary" to="/projects">
+                                        К проектам
+                                    </Link>
+                                    <Link className="project-error-secondary" to="/my-applications">
+                                        Мои отклики
+                                    </Link>
+                                </>
+                            ) : (
+                                <>
+                                    <button
+                                        type="button"
+                                        className="project-error-primary"
+                                        onClick={() => setReloadToken(value => value + 1)}
+                                    >
+                                        Повторить
+                                    </button>
+                                    <Link className="project-error-secondary" to="/projects">
+                                        К проектам
+                                    </Link>
+                                </>
+                            )}
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </Layout>
+
+        );
+
+    }
+
     if (!project) {
 
         return (
 
             <Layout>
 
-                <h2>Loading...</h2>
+                <p className="project-loading">Загрузка проекта...</p>
 
             </Layout>
 
