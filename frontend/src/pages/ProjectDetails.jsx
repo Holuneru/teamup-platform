@@ -6,6 +6,7 @@ import api from "../api/axios";
 import Layout from "../components/Layout";
 import UserAvatar from "../components/UserAvatar";
 import ResumePreview from "../components/ResumePreview";
+import RoleBadge from "../components/RoleBadge";
 import { useFeedback } from "../context/FeedbackContext";
 
 import "./project-details.css";
@@ -430,7 +431,9 @@ export default function ProjectDetails() {
 
                                         <div className="member-role">
 
-                                            {member.position || "Участник"}
+                                            <RoleBadge variant={member.position ? "default" : "muted"}>
+                                                {member.position || "Участник"}
+                                            </RoleBadge>
 
                                         </div>
 

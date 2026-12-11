@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowUpRight, ClipboardList, MessageCircle, Users } from "lucide-react";
 import Layout from "../components/Layout";
 import UserAvatar from "../components/UserAvatar";
+import RoleBadge from "../components/RoleBadge";
 import ProjectDiscussion from "../components/ProjectDiscussion";
 import ProjectTaskBoard from "../components/ProjectTaskBoard";
 import { useUser } from "../context/UserContext";
@@ -165,7 +166,19 @@ export default function ProjectWorkspace() {
                                                     <UserAvatar user={member} size={40} showName={false} />
                                                     <div className="workspace-member-name">
                                                         <strong>{member.firstName} {member.lastName}</strong>
-                                                        <span>{member.role === "Владелец" || member.id === project.ownerId ? "Владелец" : member.position || "Участник"}</span>
+                                                        <RoleBadge
+                                                            variant={
+                                                                member.role === "Владелец" || member.id === project.ownerId
+                                                                    ? "owner"
+                                                                    : member.position
+                                                                        ? "default"
+                                                                        : "muted"
+                                                            }
+                                                        >
+                                                            {member.role === "Владелец" || member.id === project.ownerId
+                                                                ? "Владелец"
+                                                                : member.position || "Участник"}
+                                                        </RoleBadge>
                                                     </div>
                                                 </div>
                                             ))}

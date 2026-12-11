@@ -7,6 +7,7 @@ import { useFeedback } from "../context/FeedbackContext";
 import Layout from "../components/Layout";
 import UserAvatar from "../components/UserAvatar";
 import ResumePreview from "../components/ResumePreview";
+import RoleBadge from "../components/RoleBadge";
 
 import api from "../api/axios";
 
@@ -442,9 +443,9 @@ export default function ProjectManage() {
                                         </div>
                                     ) : (
                                         <div className="member-role-block">
-                                            <span className="member-role">
+                                            <RoleBadge variant={member.position ? "default" : "muted"}>
                                                 {member.position || "Участник"}
-                                            </span>
+                                            </RoleBadge>
                                             {user?.id === projectOwnerId && (
                                                 <button
                                                     type="button"

@@ -352,12 +352,6 @@
     gap: 11px;
 }
 
-.manage-member-info .member-role {
-    margin: 0;
-    color: #76847b;
-    font-size: 11px;
-}
-
 .member-role-block {
     display: flex;
     flex-direction: column;
