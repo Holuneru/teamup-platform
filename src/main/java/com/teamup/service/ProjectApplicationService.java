@@ -232,6 +232,7 @@ public class ProjectApplicationService {
                             .lastName(user.getLastName())
                             .avatarUrl(user.getAvatarUrl())
                             .role(member.getRole())
+                            .position(member.getPosition())
                             .build();
 
                 })

@@ -49,6 +49,9 @@ export default function ProjectManage() {
     const [projectSkillNames, setProjectSkillNames] = useState("");
     const [projectOwnerId, setProjectOwnerId] = useState(null);
     const [removingMembers, setRemovingMembers] = useState({});
+    const [editingPositionId, setEditingPositionId] = useState(null);
+    const [positionDraft, setPositionDraft] = useState("");
+    const [savingPositionId, setSavingPositionId] = useState(null);
     const [activeSection, setActiveSection] = useState("applications");
     const [deleting, setDeleting] = useState(false);
 
@@ -216,6 +219,42 @@ export default function ProjectManage() {
         }
     };
 
+    const startPositionEdit = member => {
+        setEditingPositionId(member.id);
+        setPositionDraft(member.position ?? "");
+    };
+
+    const cancelPositionEdit = () => {
+        setEditingPositionId(null);
+        setPositionDraft("");
+    };
+
+    const savePosition = async member => {
+
+        setSavingPositionId(member.id);
+
+        try {
+            const response = await api.put(
+                `/projects/${id}/members/${member.id}/position`,
+                { position: positionDraft }
+            );
+
+            setMembers(current => current.map(item => (
+                item.id === member.id
+                    ? { ...item, position: response.data?.position ?? null }
+                    : item
+            )));
+            cancelPositionEdit();
+            notify("Роль обновлена", "success");
+
+        } catch (error) {
+            notify(error.response?.data?.message || "Не удалось обновить роль.");
+        } finally {
+            setSavingPositionId(null);
+        }
+
+    };
+
     const pendingCount = applications.filter(app => app.status === "PENDING").length;
     const visibleApplications = applicationFilter === "ALL"
         ? applications
@@ -371,9 +410,54 @@ export default function ProjectManage() {
                             <article key={member.id} className="member-card">
                                 <div className="manage-member-info">
                                     <UserAvatar user={member} />
-                                    <span className="member-role">{member.role}</span>
+                                    {editingPositionId === member.id ? (
+                                        <div className="member-position-editor">
+                                            <input
+                                                type="text"
+                                                maxLength={100}
+                                                autoFocus
+                                                aria-label={`Роль участника ${member.firstName} ${member.lastName}`}
+                                                placeholder="Например, Backend-разработчик"
+                                                value={positionDraft}
+                                                onChange={event => setPositionDraft(event.target.value)}
+                                            />
+                                            <div className="member-position-actions">
+                                                <button
+                                                    type="button"
+                                                    className="member-position-save"
+                                                    disabled={savingPositionId === member.id}
+                                                    onClick={() => savePosition(member)}
+                                                >
+                                                    {savingPositionId === member.id ? "Сохранение..." : "Сохранить"}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="member-position-cancel"
+                                                    disabled={savingPositionId === member.id}
+                                                    onClick={cancelPositionEdit}
+                                                >
+                                                    Отмена
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="member-role-block">
+                                            <span className="member-role">
+                                                {member.position || "Участник"}
+                                            </span>
+                                            {user?.id === projectOwnerId && (
+                                                <button
+                                                    type="button"
+                                                    className="member-position-edit"
+                                                    onClick={() => startPositionEdit(member)}
+                                                >
+                                                    Изменить роль
+                                                </button>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
-                                {user?.id === projectOwnerId && (
+                                {user?.id === projectOwnerId && editingPositionId !== member.id && (
                                     <button
                                         className="member-remove-button"
                                         disabled={removingMembers[member.id]}

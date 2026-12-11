@@ -430,7 +430,7 @@ export default function ProjectDetails() {
 
                                         <div className="member-role">
 
-                                            {member.role}
+                                            {member.position || "Участник"}
 
                                         </div>
 

@@ -24,6 +24,8 @@ public class ProjectMember {
 
     private String role; // OWNER / MEMBER
 
+    private String position;
+
     private LocalDateTime joinedAt;
 
     @PrePersist

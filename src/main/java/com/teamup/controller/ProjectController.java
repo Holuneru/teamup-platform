@@ -1,6 +1,8 @@
 package com.teamup.controller;
 
 import com.teamup.dto.request.CreateProjectRequest;
+import com.teamup.dto.request.UpdateMemberPositionRequest;
+import com.teamup.dto.response.ProjectMemberResponse;
 import com.teamup.dto.response.ProjectResponse;
 import com.teamup.service.ProjectService;
 import jakarta.validation.Valid;
@@ -89,5 +91,14 @@ public class ProjectController {
             @PathVariable Long userId
     ) {
         projectService.removeMember(id, userId);
+    }
+
+    @PutMapping("/{id}/members/{userId}/position")
+    public ProjectMemberResponse updateMemberPosition(
+            @PathVariable Long id,
+            @PathVariable Long userId,
+            @Valid @RequestBody UpdateMemberPositionRequest request
+    ) {
+        return projectService.updateMemberPosition(id, userId, request);
     }
 }

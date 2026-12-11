@@ -3,13 +3,17 @@ package com.teamup.service;
 import com.teamup.entity.Project;
 import com.teamup.entity.ProjectApplication;
 import com.teamup.entity.ProjectInvitation;
+import com.teamup.entity.ProjectMember;
 import com.teamup.entity.Skill;
 import com.teamup.entity.User;
 import com.teamup.dto.request.CreateProjectRequest;
+import com.teamup.dto.request.UpdateMemberPositionRequest;
+import com.teamup.dto.response.ProjectMemberResponse;
 import com.teamup.dto.response.ProjectResponse;
 import com.teamup.enums.ApplicationStatus;
 import com.teamup.enums.InvitationStatus;
 import com.teamup.exception.ForbiddenException;
+import com.teamup.exception.ResourceNotFoundException;
 import com.teamup.repository.ProjectApplicationRepository;
 import com.teamup.repository.ProjectInvitationRepository;
 import com.teamup.repository.ProjectMemberRepository;
@@ -35,7 +39,9 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -230,10 +236,124 @@ class ProjectServiceMemberManagementTest {
         assertThrows(ForbiddenException.class, () -> service.getWorkspaceProject(PROJECT_ID));
     }
 
+    @Test
+    void ownerCanUpdateMemberPosition() {
+
+        ProjectMember member = member();
+        when(projectRepository.findById(PROJECT_ID)).thenReturn(Optional.of(project()));
+        when(projectMemberRepository.findByProjectIdAndUserId(PROJECT_ID, MEMBER_ID))
+                .thenReturn(Optional.of(member));
+        when(userRepository.findById(MEMBER_ID)).thenReturn(Optional.of(memberUser()));
+
+        UpdateMemberPositionRequest request = new UpdateMemberPositionRequest();
+        request.setPosition("  Backend-разработчик  ");
+
+        ProjectMemberResponse response = service.updateMemberPosition(PROJECT_ID, MEMBER_ID, request);
+
+        assertEquals("Backend-разработчик", member.getPosition());
+        assertEquals("Backend-разработчик", response.getPosition());
+        assertEquals("MEMBER", response.getRole());
+        verify(projectMemberRepository).save(member);
+    }
+
+    @Test
+    void ownerCanClearMemberPosition() {
+
+        ProjectMember member = member();
+        member.setPosition("Frontend-разработчик");
+
+        when(projectRepository.findById(PROJECT_ID)).thenReturn(Optional.of(project()));
+        when(projectMemberRepository.findByProjectIdAndUserId(PROJECT_ID, MEMBER_ID))
+                .thenReturn(Optional.of(member));
+        when(userRepository.findById(MEMBER_ID)).thenReturn(Optional.of(memberUser()));
+
+        UpdateMemberPositionRequest request = new UpdateMemberPositionRequest();
+        request.setPosition("   ");
+
+        ProjectMemberResponse response = service.updateMemberPosition(PROJECT_ID, MEMBER_ID, request);
+
+        assertNull(member.getPosition());
+        assertNull(response.getPosition());
+        verify(projectMemberRepository).save(member);
+    }
+
+    @Test
+    void nonOwnerCannotUpdateMemberPosition() {
+
+        authenticateAs(MEMBER_ID);
+        when(projectRepository.findById(PROJECT_ID)).thenReturn(Optional.of(project()));
+
+        UpdateMemberPositionRequest request = new UpdateMemberPositionRequest();
+        request.setPosition("Backend-разработчик");
+
+        assertThrows(
+                ForbiddenException.class,
+                () -> service.updateMemberPosition(PROJECT_ID, MEMBER_ID, request)
+        );
+
+        verifyNoInteractions(projectMemberRepository, userRepository);
+    }
+
+    @Test
+    void unknownMemberPositionIsRejected() {
+
+        when(projectRepository.findById(PROJECT_ID)).thenReturn(Optional.of(project()));
+        when(projectMemberRepository.findByProjectIdAndUserId(PROJECT_ID, MEMBER_ID))
+                .thenReturn(Optional.empty());
+
+        UpdateMemberPositionRequest request = new UpdateMemberPositionRequest();
+        request.setPosition("Backend-разработчик");
+
+        assertThrows(
+                ResourceNotFoundException.class,
+                () -> service.updateMemberPosition(PROJECT_ID, MEMBER_ID, request)
+        );
+
+        verify(projectMemberRepository, never()).save(any(ProjectMember.class));
+        verifyNoInteractions(userRepository);
+    }
+
+    @Test
+    void tooLongPositionIsRejected() {
+
+        ProjectMember member = member();
+        when(projectRepository.findById(PROJECT_ID)).thenReturn(Optional.of(project()));
+        when(projectMemberRepository.findByProjectIdAndUserId(PROJECT_ID, MEMBER_ID))
+                .thenReturn(Optional.of(member));
+
+        UpdateMemberPositionRequest request = new UpdateMemberPositionRequest();
+        request.setPosition("x".repeat(101));
+
+        assertThrows(
+                RuntimeException.class,
+                () -> service.updateMemberPosition(PROJECT_ID, MEMBER_ID, request)
+        );
+
+        verify(projectMemberRepository, never()).save(any(ProjectMember.class));
+        verifyNoInteractions(userRepository);
+    }
+
     private static Project project() {
         return Project.builder()
                 .id(PROJECT_ID)
                 .owner(User.builder().id(OWNER_ID).build())
+                .build();
+    }
+
+    private static ProjectMember member() {
+        return ProjectMember.builder()
+                .id(5L)
+                .projectId(PROJECT_ID)
+                .userId(MEMBER_ID)
+                .role("MEMBER")
+                .build();
+    }
+
+    private static User memberUser() {
+        return User.builder()
+                .id(MEMBER_ID)
+                .firstName("Иван")
+                .lastName("Иванов")
                 .build();
     }
 

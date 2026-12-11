@@ -1,10 +1,13 @@
 package com.teamup.service;
 
 import com.teamup.dto.request.CreateProjectRequest;
+import com.teamup.dto.request.UpdateMemberPositionRequest;
+import com.teamup.dto.response.ProjectMemberResponse;
 import com.teamup.dto.response.ProjectResponse;
 import com.teamup.entity.Project;
 import com.teamup.entity.ProjectApplication;
 import com.teamup.entity.ProjectInvitation;
+import com.teamup.entity.ProjectMember;
 import com.teamup.entity.Skill;
 import com.teamup.entity.User;
 import com.teamup.enums.ApplicationStatus;
@@ -231,6 +234,58 @@ public class ProjectService {
                                         invitation.setStatus(InvitationStatus.REJECTED);
                                         projectInvitationRepository.save(invitation);
                                 });
+        }
+
+        @Transactional
+        public ProjectMemberResponse updateMemberPosition(
+                        Long projectId,
+                        Long userId,
+                        UpdateMemberPositionRequest request
+        ) {
+                Project project = projectRepository.findById(projectId)
+                                .orElseThrow(() -> new ResourceNotFoundException("Проект не найден"));
+
+                assertOwner(project);
+
+                ProjectMember member = projectMemberRepository.findByProjectIdAndUserId(projectId, userId)
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "Пользователь не является участником проекта"
+                                ));
+
+                member.setPosition(normalizePosition(request == null ? null : request.getPosition()));
+
+                projectMemberRepository.save(member);
+
+                User user = userRepository.findById(userId)
+                                .orElseThrow(() -> new UserNotFoundException(userId));
+
+                return ProjectMemberResponse.builder()
+                                .id(user.getId())
+                                .firstName(user.getFirstName())
+                                .lastName(user.getLastName())
+                                .avatarUrl(user.getAvatarUrl())
+                                .role(member.getRole())
+                                .position(member.getPosition())
+                                .build();
+        }
+
+        private String normalizePosition(String position) {
+
+                if (position == null) {
+                        return null;
+                }
+
+                String trimmed = position.trim();
+
+                if (trimmed.isEmpty()) {
+                        return null;
+                }
+
+                if (trimmed.length() > 100) {
+                        throw new RuntimeException("Роль не должна быть длиннее 100 символов");
+                }
+
+                return trimmed;
         }
 
     private void assertOwner(Project project) {

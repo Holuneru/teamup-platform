@@ -16,4 +16,6 @@ public class ProjectMemberResponse {
     private String avatarUrl;
 
     private String role;
+
+    private String position;
 }

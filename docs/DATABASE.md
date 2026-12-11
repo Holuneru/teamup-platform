@@ -192,7 +192,10 @@
 | `project_id` | Long | Идентификатор проекта |
 | `user_id` | Long | Идентификатор пользователя |
 | `role` | String | `OWNER` / `MEMBER` |
+| `position` | String(100) | Отображаемая роль участника (nullable) |
 | `joined_at` | LocalDateTime | Дата вступления |
+
+`role` — системная роль для проверки прав. `position` — должность, которую владелец задаёт вручную; пустое значение хранится как `NULL`.
 
 Уникальное ограничение на пару `project_id` + `user_id` в JPA-модели не объявлено; дубли предотвращаются проверками в сервисах.
 
@@ -389,6 +392,7 @@
 | V7 | `add_task_event_notification_types.sql` | Повторно задаёт тот же CHECK-набор типов |
 | V8 | `create_resumes.sql` | Таблицы резюме `resumes`, `resume_skills`, `resume_experiences`, `resume_projects`, `resume_education` |
 | V9 | `extend_project_applications.sql` | Поля отклика `resume_id`, `resume_snapshot`, `cover_letter`, `updated_at` и индексы |
+| V10 | `add_project_member_position.sql` | Отображаемая роль участника `project_members.position` |
 
 `V6` и `V7` содержат одинаковый CHECK-набор; `V7` не добавляет новых значений. Файл `V1` использует PostgreSQL-блок `DO $$` и несовместим с H2, поэтому в тестах Flyway отключён.
 

@@ -284,13 +284,13 @@ PUT    /api/projects/{projectId}/members/{userId}/position   { position }
 
 ### Этап 3. Роли участников (V10)
 
-- [ ] Поле `position` в `project_members`.
-- [ ] `ProjectMemberResponse.position`.
-- [ ] `PUT /api/projects/{projectId}/members/{userId}/position`, только владелец.
-- [ ] Валидация: `trim`, до 100 символов, пусто → `NULL`.
-- [ ] `ProjectManage`: показывать роль, кнопка «Изменить роль», сохранение.
-- [ ] `ProjectWorkspace` и `ProjectDetails`: `position` вместо сырого `role`.
-- [ ] Тесты: смена роли владельцем, запрет для участника, пустое значение, неизвестный участник.
+- [x] Поле `position` в `project_members`.
+- [x] `ProjectMemberResponse.position`.
+- [x] `PUT /api/projects/{projectId}/members/{userId}/position`, только владелец.
+- [x] Валидация: `trim`, до 100 символов, пусто → `NULL`.
+- [x] `ProjectManage`: показывать роль, кнопка «Изменить роль», сохранение.
+- [x] `ProjectWorkspace` и `ProjectDetails`: `position` вместо сырого `role`.
+- [x] Тесты: смена роли владельцем, запрет для участника, пустое значение, неизвестный участник.
 
 **Готово, когда:** владелец меняет роль любому участнику, участник видит её во всех списках команды.
 
