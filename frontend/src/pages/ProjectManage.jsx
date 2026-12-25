@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useUser } from "../context/UserContext";
-import { ArrowUpRight, BriefcaseBusiness, Pencil, Trash2, Users } from "lucide-react";
+import { ArrowUpRight, BriefcaseBusiness, Lock, LockOpen, Pencil, Plus, Trash2, Users, X } from "lucide-react";
 import { useFeedback } from "../context/FeedbackContext";
 
 import Layout from "../components/Layout";
@@ -12,6 +12,7 @@ import RoleBadge from "../components/RoleBadge";
 import api from "../api/axios";
 
 import "./project-manage.css";
+import "./vacancies.css";
 
 const STATUS_LABELS = {
     PENDING: "Новая",
@@ -28,6 +29,19 @@ const STATUS_FILTERS = [
 ];
 
 const statusClass = status => `application-status ${String(status || "").toLowerCase()}`;
+
+const VACANCY_FORMAT_LABELS = {
+    ONLINE: "Онлайн",
+    OFFLINE: "Оффлайн",
+    BOTH: "Онлайн и оффлайн"
+};
+
+const emptyVacancyForm = () => ({
+    title: "",
+    description: "",
+    participationFormat: "",
+    skillIds: []
+});
 
 const formatDate = value => (
     value ? new Date(value).toLocaleDateString("ru-RU") : "—"
@@ -60,6 +74,14 @@ export default function ProjectManage() {
     const [editForm, setEditForm] = useState({ title: "", description: "" });
     const [selectedSkillIds, setSelectedSkillIds] = useState([]);
     const [savingSettings, setSavingSettings] = useState(false);
+
+    const [vacancies, setVacancies] = useState([]);
+    const [vacancyFormOpen, setVacancyFormOpen] = useState(false);
+    const [editingVacancyId, setEditingVacancyId] = useState(null);
+    const [vacancyForm, setVacancyForm] = useState(emptyVacancyForm);
+    const [savingVacancy, setSavingVacancy] = useState(false);
+    const [changingVacancyId, setChangingVacancyId] = useState(null);
+    const [deletingVacancyId, setDeletingVacancyId] = useState(null);
 
     useEffect(() => {
         api.get("/skills")
@@ -100,6 +122,13 @@ export default function ProjectManage() {
                 .then(res => setMembers(res.data))
                 .catch(err => console.error(
                     "Ошибка загрузки участников:",
+                    err.response?.status,
+                    err.response?.data ?? err.message
+                )),
+            api.get(`/projects/${id}/vacancies`)
+                .then(res => setVacancies(res.data ?? []))
+                .catch(err => console.error(
+                    "Ошибка загрузки вакансий:",
                     err.response?.status,
                     err.response?.data ?? err.message
                 ))
@@ -220,6 +249,135 @@ export default function ProjectManage() {
         }
     };
 
+    const openCreateVacancy = () => {
+        setEditingVacancyId(null);
+        setVacancyForm(emptyVacancyForm());
+        setVacancyFormOpen(true);
+    };
+
+    const openEditVacancy = vacancy => {
+        setEditingVacancyId(vacancy.id);
+        setVacancyForm({
+            title: vacancy.title ?? "",
+            description: vacancy.description ?? "",
+            participationFormat: vacancy.participationFormat ?? "",
+            skillIds: (vacancy.skills ?? [])
+                .map(skill => skill.id)
+                .filter(skillId => skillId != null)
+        });
+        setVacancyFormOpen(true);
+    };
+
+    const closeVacancyForm = () => {
+        if (savingVacancy) {
+            return;
+        }
+        setVacancyFormOpen(false);
+        setEditingVacancyId(null);
+        setVacancyForm(emptyVacancyForm());
+    };
+
+    const toggleVacancySkill = skillId => {
+        setVacancyForm(current => ({
+            ...current,
+            skillIds: current.skillIds.includes(skillId)
+                ? current.skillIds.filter(item => item !== skillId)
+                : [...current.skillIds, skillId]
+        }));
+    };
+
+    const saveVacancy = async event => {
+
+        event.preventDefault();
+
+        const title = vacancyForm.title.trim();
+
+        if (!title) {
+            notify("Укажите название вакансии.");
+            return;
+        }
+
+        const payload = {
+            title,
+            description: vacancyForm.description,
+            participationFormat: vacancyForm.participationFormat || null,
+            skillIds: vacancyForm.skillIds
+        };
+
+        setSavingVacancy(true);
+
+        try {
+            if (editingVacancyId) {
+                const res = await api.put(`/vacancies/${editingVacancyId}`, payload);
+                setVacancies(current => current.map(item =>
+                    item.id === editingVacancyId ? res.data : item
+                ));
+                notify("Вакансия обновлена", "success");
+            } else {
+                const res = await api.post(`/projects/${id}/vacancies`, payload);
+                setVacancies(current => [res.data, ...current]);
+                notify("Вакансия создана", "success");
+            }
+            setVacancyFormOpen(false);
+            setEditingVacancyId(null);
+            setVacancyForm(emptyVacancyForm());
+        } catch (error) {
+            notify(error.response?.data?.message || "Не удалось сохранить вакансию.");
+        } finally {
+            setSavingVacancy(false);
+        }
+
+    };
+
+    const changeVacancyStatus = async (vacancy, action) => {
+
+        setChangingVacancyId(vacancy.id);
+
+        try {
+            const res = await api.post(`/vacancies/${vacancy.id}/${action}`);
+            setVacancies(current => current.map(item =>
+                item.id === vacancy.id ? res.data : item
+            ));
+            notify(
+                action === "close" ? "Вакансия закрыта" : "Вакансия открыта",
+                "success"
+            );
+        } catch (error) {
+            notify(error.response?.data?.message || "Не удалось изменить статус вакансии.");
+        } finally {
+            setChangingVacancyId(null);
+        }
+
+    };
+
+    const deleteVacancy = async vacancy => {
+
+        if (!await confirm(`Удалить вакансию «${vacancy.title}»? Это действие необратимо.`, {
+            title: "Удаление вакансии",
+            confirmLabel: "Удалить"
+        })) {
+            return;
+        }
+
+        setDeletingVacancyId(vacancy.id);
+
+        try {
+            await api.delete(`/vacancies/${vacancy.id}`);
+            setVacancies(current => current.filter(item => item.id !== vacancy.id));
+            if (editingVacancyId === vacancy.id) {
+                setVacancyFormOpen(false);
+                setEditingVacancyId(null);
+                setVacancyForm(emptyVacancyForm());
+            }
+            notify("Вакансия удалена", "success");
+        } catch (error) {
+            notify(error.response?.data?.message || "Не удалось удалить вакансию.");
+        } finally {
+            setDeletingVacancyId(null);
+        }
+
+    };
+
     const startPositionEdit = member => {
         setEditingPositionId(member.id);
         setPositionDraft(member.position ?? "");
@@ -305,6 +463,15 @@ export default function ProjectManage() {
                     >
                         <Users size={16} /> Команда <span>{members.length}</span>
                     </button>
+                    {user?.id === projectOwnerId && (
+                        <button
+                            className={activeSection === "vacancies" ? "active" : ""}
+                            onClick={() => setActiveSection("vacancies")}
+                            aria-pressed={activeSection === "vacancies"}
+                        >
+                            <BriefcaseBusiness size={16} /> Вакансии <span>{vacancies.length}</span>
+                        </button>
+                    )}
                     {user?.id === projectOwnerId && (
                         <button
                             className={activeSection === "settings" ? "active" : ""}
@@ -473,6 +640,225 @@ export default function ProjectManage() {
                     </section>
                 )}
 
+                {activeSection === "vacancies" && user?.id === projectOwnerId && (
+                    <section className="manage-content" aria-labelledby="manage-vacancies-title">
+                        <div className="manage-content-heading">
+                            <div>
+                                <span className="manage-eyebrow">РОЛИ В КОМАНДЕ</span>
+                                <h2 id="manage-vacancies-title">Вакансии проекта</h2>
+                            </div>
+                            <div className="manage-vacancy-heading-actions">
+                                <span className="manage-count">
+                                    {vacancies.filter(vacancy => vacancy.status === "OPEN").length} открыто
+                                    {" "}из {vacancies.length}
+                                </span>
+                                {!vacancyFormOpen && (
+                                    <button
+                                        type="button"
+                                        className="manage-vacancy-create"
+                                        onClick={openCreateVacancy}
+                                    >
+                                        <Plus size={15} /> Создать вакансию
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        {vacancyFormOpen && (
+                            <form
+                                className="manage-settings-form vacancy-form"
+                                onSubmit={saveVacancy}
+                            >
+                                <div className="vacancy-form-header">
+                                    <div>
+                                        <span className="manage-eyebrow">
+                                            {editingVacancyId ? "РЕДАКТИРОВАНИЕ" : "НОВАЯ ВАКАНСИЯ"}
+                                        </span>
+                                        <h3>
+                                            {editingVacancyId ? "Изменить вакансию" : "Новая вакансия"}
+                                        </h3>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        className="vacancy-form-close"
+                                        onClick={closeVacancyForm}
+                                        disabled={savingVacancy}
+                                        aria-label="Закрыть форму"
+                                    >
+                                        <X size={17} />
+                                    </button>
+                                </div>
+
+                                <label htmlFor="vacancy-title">Название вакансии</label>
+                                <div className="manage-title-field">
+                                    <input
+                                        id="vacancy-title"
+                                        maxLength={140}
+                                        placeholder="Например, Backend-разработчик"
+                                        value={vacancyForm.title}
+                                        onChange={event => setVacancyForm(current => ({ ...current, title: event.target.value }))}
+                                        autoFocus
+                                    />
+                                    <span className="manage-title-counter">
+                                        {vacancyForm.title.length}/140
+                                    </span>
+                                </div>
+
+                                <label htmlFor="vacancy-description">Описание</label>
+                                <div className="vacancy-field">
+                                    <textarea
+                                        id="vacancy-description"
+                                        rows={4}
+                                        maxLength={2000}
+                                        placeholder="Задачи, требования и ожидания от роли"
+                                        value={vacancyForm.description}
+                                        onChange={event => setVacancyForm(current => ({ ...current, description: event.target.value }))}
+                                    />
+                                    <span className="vacancy-counter">
+                                        {vacancyForm.description.length}/2000
+                                    </span>
+                                </div>
+
+                                <label htmlFor="vacancy-format">Формат участия</label>
+                                <select
+                                    id="vacancy-format"
+                                    value={vacancyForm.participationFormat}
+                                    onChange={event => setVacancyForm(current => ({ ...current, participationFormat: event.target.value }))}
+                                >
+                                    <option value="">Не указан</option>
+                                    {Object.entries(VACANCY_FORMAT_LABELS).map(([value, label]) => (
+                                        <option key={value} value={value}>{label}</option>
+                                    ))}
+                                </select>
+
+                                <label>Навыки</label>
+                                <div className="manage-skills">
+                                    {skills.map(skill => (
+                                        <button
+                                            key={skill.id}
+                                            type="button"
+                                            className={vacancyForm.skillIds.includes(skill.id) ? "manage-skill selected" : "manage-skill"}
+                                            aria-pressed={vacancyForm.skillIds.includes(skill.id)}
+                                            onClick={() => toggleVacancySkill(skill.id)}
+                                        >
+                                            {skill.name}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                <div className="vacancy-form-actions">
+                                    <button
+                                        type="button"
+                                        className="vacancy-form-cancel"
+                                        onClick={closeVacancyForm}
+                                        disabled={savingVacancy}
+                                    >
+                                        Отмена
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        className="manage-save-button"
+                                        disabled={savingVacancy}
+                                    >
+                                        {savingVacancy
+                                            ? "Сохранение..."
+                                            : editingVacancyId
+                                                ? "Сохранить изменения"
+                                                : "Создать вакансию"}
+                                    </button>
+                                </div>
+                            </form>
+                        )}
+
+                        {vacancies.length === 0 ? (
+                            <div className="empty-state">
+                                Вакансий пока нет. Создайте первую вакансию, чтобы начать поиск в команду.
+                            </div>
+                        ) : vacancies.map(vacancy => {
+                            const isOpen = vacancy.status === "OPEN";
+                            return (
+                                <article
+                                    key={vacancy.id}
+                                    className={`manage-card manage-vacancy-card ${isOpen ? "" : "closed"}`}
+                                >
+                                    <div className="manage-vacancy-main">
+                                        <div className="manage-vacancy-head">
+                                            <div>
+                                                <h3>
+                                                    <button
+                                                        type="button"
+                                                        className="manage-vacancy-title-link"
+                                                        onClick={() => navigate(`/vacancies/${vacancy.id}`)}
+                                                    >
+                                                        {vacancy.title}
+                                                    </button>
+                                                </h3>
+                                                <p className="manage-vacancy-meta">
+                                                    {VACANCY_FORMAT_LABELS[vacancy.participationFormat] || "Формат не указан"}
+                                                    {" "}· Создана {formatDate(vacancy.createdAt)}
+                                                    {!isOpen && vacancy.closedAt && (
+                                                        <> · Закрыта {formatDate(vacancy.closedAt)}</>
+                                                    )}
+                                                </p>
+                                            </div>
+                                            <span className={`vacancy-status ${isOpen ? "open" : "closed"}`}>
+                                                {isOpen ? "Открыта" : "Закрыта"}
+                                            </span>
+                                        </div>
+                                        {vacancy.description && (
+                                            <p className="manage-application-letter">{vacancy.description}</p>
+                                        )}
+                                        {(vacancy.skills ?? []).length > 0 && (
+                                            <div className="vacancy-skills">
+                                                {vacancy.skills.map(skill => (
+                                                    <span
+                                                        key={skill.id ?? skill.name}
+                                                        className="vacancy-skill"
+                                                    >
+                                                        {skill.name}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="manage-vacancy-actions">
+                                        <button
+                                            type="button"
+                                            className="vacancy-action-button"
+                                            onClick={() => openEditVacancy(vacancy)}
+                                            disabled={savingVacancy || Boolean(deletingVacancyId) || Boolean(changingVacancyId)}
+                                        >
+                                            <Pencil size={14} /> Изменить
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="vacancy-action-button"
+                                            onClick={() => changeVacancyStatus(vacancy, isOpen ? "close" : "reopen")}
+                                            disabled={savingVacancy || changingVacancyId === vacancy.id || deletingVacancyId === vacancy.id}
+                                        >
+                                            {isOpen ? <Lock size={14} /> : <LockOpen size={14} />}
+                                            {changingVacancyId === vacancy.id
+                                                ? "Сохранение..."
+                                                : isOpen
+                                                    ? "Закрыть"
+                                                    : "Открыть заново"}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="member-remove-button"
+                                            onClick={() => deleteVacancy(vacancy)}
+                                            disabled={savingVacancy || deletingVacancyId === vacancy.id || changingVacancyId === vacancy.id}
+                                        >
+                                            <Trash2 size={14} />
+                                            {deletingVacancyId === vacancy.id ? "Удаление..." : "Удалить"}
+                                        </button>
+                                    </div>
+                                </article>
+                            );
+                        })}
+                    </section>
+                )}
+
                 {activeSection === "settings" && user?.id === projectOwnerId && (
                     <section className="manage-content" aria-labelledby="manage-settings-title">
                         <div className="manage-content-heading">
@@ -530,7 +916,7 @@ export default function ProjectManage() {
                         <div>
                             <span className="manage-eyebrow">ОПАСНАЯ ЗОНА</span>
                             <h2 id="manage-danger-title">Удаление проекта</h2>
-                            <p>Проект, задачи, комментарии, сообщения и состав команды будут удалены безвозвратно.</p>
+                            <p>Проект, задачи, комментарии, сообщения, вакансии и состав команды будут удалены безвозвратно.</p>
                         </div>
                         <button
                             type="button"

@@ -14,7 +14,8 @@ import {
     Compass,
     FolderOpen,
     FileText,
-    Send
+    Send,
+    BriefcaseBusiness
 } from "lucide-react";
 
 import "./sidebar.css";
@@ -41,6 +42,7 @@ export default function Sidebar() {
             icon: FolderOpen,
             items: [
                 { name: "Поиск проектов", path: "/projects", icon: Search },
+                { name: "Вакансии", path: "/vacancies", icon: BriefcaseBusiness },
                 { name: "Мои проекты", path: "/my-projects", icon: Folder },
                 { name: "Где я участник", path: "/participating-projects", icon: Users },
                 { name: "Мои отклики", path: "/my-applications", icon: Send },

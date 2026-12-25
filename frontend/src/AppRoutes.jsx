@@ -15,6 +15,8 @@ import Resume from "./pages/Resume";
 import Projects from "./pages/Projects";
 import ProjectDetails from "./pages/ProjectDetails";
 import MyApplications from "./pages/MyApplications";
+import Vacancies from "./pages/Vacancies";
+import VacancyDetails from "./pages/VacancyDetails";
 
 import MyProjects from "./pages/MyProjects";
 import CreateProject from "./pages/CreateProject";
@@ -109,6 +111,16 @@ export default function AppRoutes() {
                 <Route
                     path="/projects/:id"
                     element={<ProjectDetails />}
+                />
+
+                <Route
+                    path="/vacancies"
+                    element={<Vacancies />}
+                />
+
+                <Route
+                    path="/vacancies/:id"
+                    element={<VacancyDetails />}
                 />
 
                 <Route

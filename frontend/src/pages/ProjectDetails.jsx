@@ -10,6 +10,13 @@ import RoleBadge from "../components/RoleBadge";
 import { useFeedback } from "../context/FeedbackContext";
 
 import "./project-details.css";
+import "./vacancies.css";
+
+const VACANCY_FORMAT_LABELS = {
+    ONLINE: "Онлайн",
+    OFFLINE: "Оффлайн",
+    BOTH: "Онлайн и оффлайн"
+};
 
 export default function ProjectDetails() {
 
@@ -19,6 +26,8 @@ export default function ProjectDetails() {
     const [project, setProject] = useState(null);
 
     const [members, setMembers] = useState([]);
+
+    const [vacancies, setVacancies] = useState([]);
 
     const [applied, setApplied] = useState(false);
 
@@ -43,6 +52,7 @@ export default function ProjectDetails() {
             setLoadError(null);
             setProject(null);
             setMembers([]);
+            setVacancies([]);
 
             try {
 
@@ -97,6 +107,24 @@ export default function ProjectDetails() {
                             && application.status === "PENDING"
                     )
                 );
+
+            } catch (err) {
+
+                console.log(err);
+
+            }
+
+            try {
+
+                const vacanciesRes = await api.get(`/projects/${id}/vacancies`);
+
+                if (!cancelled) {
+                    setVacancies(
+                        (vacanciesRes.data ?? []).filter(
+                            vacancy => vacancy.status === "OPEN"
+                        )
+                    );
+                }
 
             } catch (err) {
 
@@ -440,6 +468,100 @@ export default function ProjectDetails() {
                                     </div>
 
                                 </div>
+
+                            ))}
+
+                        </div>
+
+                    )}
+
+                </section>
+
+                <section className="project-card">
+
+                    <h2>
+
+                        Открытые вакансии
+
+                    </h2>
+
+                    {vacancies.length === 0 ? (
+
+                        <p className="empty-text">
+
+                            Открытых вакансий пока нет.
+
+                        </p>
+
+                    ) : (
+
+                        <div className="project-vacancies-list">
+
+                            {vacancies.map(vacancy => (
+
+                                <article
+                                    key={vacancy.id}
+                                    className="project-vacancy-card"
+                                >
+
+                                    <div className="project-vacancy-head">
+
+                                        <div>
+
+                                            <h3>
+
+                                                {vacancy.title}
+
+                                            </h3>
+
+                                            <p className="project-vacancy-meta">
+
+                                                {VACANCY_FORMAT_LABELS[vacancy.participationFormat] || "Формат не указан"}
+
+                                            </p>
+
+                                        </div>
+
+                                        <Link
+                                            className="project-vacancy-open"
+                                            to={`/vacancies/${vacancy.id}`}
+                                        >
+
+                                            Подробнее
+
+                                        </Link>
+
+                                    </div>
+
+                                    {vacancy.description && (
+
+                                        <p className="project-vacancy-description">
+
+                                            {vacancy.description}
+
+                                        </p>
+
+                                    )}
+
+                                    {(vacancy.skills ?? []).length > 0 && (
+
+                                        <div className="project-vacancy-skills">
+
+                                            {vacancy.skills.map(skill => (
+
+                                                <span key={skill.id ?? skill.name}>
+
+                                                    {skill.name}
+
+                                                </span>
+
+                                            ))}
+
+                                        </div>
+
+                                    )}
+
+                                </article>
 
                             ))}
 

@@ -785,3 +785,262 @@
 .manage-application-card .manage-applicant-actions {
     justify-content: flex-end;
 }
+/* ================= VACANCIES ================= */
+
+.manage-vacancy-heading-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.manage-vacancy-create {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 8px;
+    background: #2f6b4a;
+    color: #fff;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background .2s;
+}
+
+.manage-vacancy-create:hover {
+    background: #25573c;
+    opacity: 1;
+    transform: none;
+}
+
+.vacancy-form {
+    margin-bottom: 18px;
+}
+
+.vacancy-form-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.vacancy-form-header h3 {
+    margin: 4px 0 0;
+    color: #2e4035;
+    font-size: 16px;
+}
+
+.vacancy-form-close {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid #d7ded9;
+    border-radius: 7px;
+    background: #fff;
+    color: #5b6b61;
+    cursor: pointer;
+}
+
+.vacancy-form-close:hover:not(:disabled) {
+    background: #f0f5f1;
+    opacity: 1;
+    transform: none;
+}
+
+.vacancy-form-close:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.manage-settings-form.vacancy-form select {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid #d7ded9;
+    border-radius: 9px;
+    background: #fcfdfc;
+    color: #26332b;
+    font: inherit;
+    font-size: 13px;
+}
+
+.manage-settings-form.vacancy-form select:focus {
+    border-color: #4f8b68;
+    outline: 2px solid #dfeee5;
+}
+
+.vacancy-field {
+    position: relative;
+}
+
+.vacancy-field textarea {
+    padding-bottom: 24px;
+}
+
+.vacancy-counter {
+    position: absolute;
+    right: 12px;
+    bottom: 9px;
+    color: #8a978f;
+    font-size: 10px;
+    pointer-events: none;
+}
+
+.vacancy-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+.vacancy-form-actions .manage-save-button {
+    margin-top: 0;
+}
+
+.vacancy-form-cancel {
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid #d7ded9;
+    border-radius: 8px;
+    background: #fff;
+    color: #374151;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.vacancy-form-cancel:hover:not(:disabled) {
+    background: #f3f4f6;
+    opacity: 1;
+    transform: none;
+}
+
+.vacancy-form-cancel:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.manage-vacancy-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+}
+
+.manage-vacancy-card:hover {
+    border-color: #b9d2c2;
+}
+
+.manage-vacancy-card.closed {
+    background: #fbfcfb;
+}
+
+.manage-vacancy-main {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.manage-vacancy-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.manage-vacancy-head h3 {
+    margin: 0 0 4px;
+}
+
+.manage-vacancy-title-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #23352a;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 650;
+    text-align: left;
+    cursor: pointer;
+}
+
+.manage-vacancy-title-link:hover {
+    color: #2f6b4a;
+    opacity: 1;
+    transform: none;
+    text-decoration: underline;
+}
+
+.manage-vacancy-meta {
+    margin: 0;
+    color: #8a978f;
+    font-size: 11px;
+}
+
+.manage-vacancy-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 4px;
+}
+
+.vacancy-action-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 11px;
+    border: 1px solid #cfdcd4;
+    border-radius: 6px;
+    background: #fff;
+    color: #315b46;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .2s;
+}
+
+.vacancy-action-button:hover:not(:disabled) {
+    background: #f1f6f2;
+    opacity: 1;
+    transform: none;
+}
+
+.vacancy-action-button:disabled,
+.manage-vacancy-actions .member-remove-button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.manage-vacancy-actions .member-remove-button {
+    padding: 8px 11px;
+    font-size: 12px;
+}
+
+@media (max-width: 640px) {
+    .manage-vacancy-heading-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .manage-vacancy-head {
+        flex-direction: column;
+    }
+
+    .vacancy-form-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .vacancy-form-actions > * {
+        width: 100%;
+    }
+}
