@@ -21,6 +21,7 @@
 | `ResumeProject` | `resume_projects` | Проекты в резюме |
 | `ResumeEducation` | `resume_education` | Образование в резюме |
 | `Project` | `projects` | Проекты |
+| `ProjectVacancy` | `project_vacancies` | Вакансии проекта |
 | `ProjectMember` | `project_members` | Членство в проекте |
 | `ProjectApplication` | `project_applications` | Заявки на участие |
 | `ProjectInvitation` | `project_invitations` | Приглашения в проект |
@@ -39,6 +40,7 @@
 - `resume_skills` — `Resume` ↔ `Skill`;
 - `project_members` — отдельная сущность членства (scalar `projectId`/`userId`);
 - `project_required_skills` — `Project` ↔ `Skill` (генерируется Hibernate для `requiredSkills`);
+- `vacancy_skills` — `ProjectVacancy` ↔ `Skill`;
 - `mentor_skills` — `Mentor` ↔ `Skill`.
 
 ---
@@ -184,6 +186,38 @@
 
 ---
 
+## project_vacancies
+
+| Поле | Тип | Ограничения | Описание |
+|---|---|---|---|
+| `id` | Long | PK, identity | Идентификатор |
+| `project_id` | Long | NOT NULL | Проект |
+| `created_by_id` | Long | NOT NULL | Автор (владелец проекта) |
+| `title` | String(140) | NOT NULL | Название роли |
+| `description` | String(2000) | | Описание |
+| `participation_format` | Enum | | `ONLINE` / `OFFLINE` / `BOTH` |
+| `status` | Enum | NOT NULL | `OPEN` / `CLOSED` |
+| `created_at` | LocalDateTime | NOT NULL, updatable=false | Дата создания |
+| `updated_at` | LocalDateTime | NOT NULL | Дата обновления |
+| `closed_at` | LocalDateTime | | Дата закрытия (nullable) |
+
+Связи:
+
+- ManyToMany → `Skill` через `vacancy_skills`.
+
+Индексы: `(project_id, status)`, `(status, created_at)`. В каталог попадают только вакансии со статусом `OPEN`; закрытая вакансия доступна владельцу проекта и его участникам. При удалении проекта его вакансии удаляются.
+
+---
+
+## vacancy_skills
+
+| Поле | Тип | Ограничения |
+|---|---|---|
+| `vacancy_id` | Long | NOT NULL, часть составного PK |
+| `skill_id` | Long | NOT NULL, часть составного PK |
+
+---
+
 ## project_members
 
 | Поле | Тип | Описание |
@@ -207,6 +241,7 @@
 |---|---|---|
 | `id` | Long | PK, identity |
 | `project_id` | Long | Проект |
+| `vacancy_id` | Long | Вакансия, на которую подан отклик (nullable; `NULL` — обычная заявка на проект) |
 | `user_id` | Long | Заявитель |
 | `status` | Enum | `PENDING` / `ACCEPTED` / `REJECTED` / `REMOVED` |
 | `resume_id` | Long | Резюме, приложенное к отклику (nullable) |
@@ -219,7 +254,9 @@
 
 Снимок резюме хранится в `resume_snapshot` как JSON, поэтому правки резюме не меняют уже отправленные отклики. Если снимок повреждён, API отдаёт `resume: null`, не прерывая загрузку списка.
 
-Индексы: `(user_id, created_at)`, `(project_id, status)`.
+Индексы: `(user_id, created_at)`, `(project_id, status)`, `(vacancy_id)`.
+
+Удаление вакансии запрещено, пока на неё есть `PENDING`-отклики; обработанные отклики удалению не мешают.
 
 ---
 
@@ -393,6 +430,7 @@
 | V8 | `create_resumes.sql` | Таблицы резюме `resumes`, `resume_skills`, `resume_experiences`, `resume_projects`, `resume_education` |
 | V9 | `extend_project_applications.sql` | Поля отклика `resume_id`, `resume_snapshot`, `cover_letter`, `updated_at` и индексы |
 | V10 | `add_project_member_position.sql` | Отображаемая роль участника `project_members.position` |
+| V11 | `create_project_vacancies.sql` | Таблицы `project_vacancies`, `vacancy_skills` и поле `project_applications.vacancy_id` |
 
 `V6` и `V7` содержат одинаковый CHECK-набор; `V7` не добавляет новых значений. Файл `V1` использует PostgreSQL-блок `DO $$` и несовместим с H2, поэтому в тестах Flyway отключён.
 

@@ -21,6 +21,8 @@ public class ProjectApplication {
 
     private Long projectId;
 
+    private Long vacancyId;
+
     private Long userId;
 
     @Enumerated(EnumType.STRING)

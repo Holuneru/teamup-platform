@@ -20,6 +20,7 @@ import com.teamup.repository.ProjectMemberRepository;
 import com.teamup.repository.ProjectMessageRepository;
 import com.teamup.repository.ProjectRepository;
 import com.teamup.repository.ProjectTaskRepository;
+import com.teamup.repository.ProjectVacancyRepository;
 import com.teamup.repository.SkillRepository;
 import com.teamup.repository.TaskCommentRepository;
 import com.teamup.repository.UserRepository;
@@ -66,6 +67,8 @@ class ProjectServiceMemberManagementTest {
     private ProjectTaskRepository projectTaskRepository;
     @Mock
     private TaskCommentRepository taskCommentRepository;
+    @Mock
+    private ProjectVacancyRepository projectVacancyRepository;
     @Mock
     private ProjectRepository projectRepository;
     @Mock
@@ -184,6 +187,7 @@ class ProjectServiceMemberManagementTest {
         verify(projectMessageRepository).deleteByProjectId(PROJECT_ID);
         verify(taskCommentRepository).deleteByProjectId(PROJECT_ID);
         verify(projectTaskRepository).deleteByProjectId(PROJECT_ID);
+        verify(projectVacancyRepository).deleteByProjectId(PROJECT_ID);
         verify(projectRepository).delete(project);
     }
 
@@ -200,6 +204,7 @@ class ProjectServiceMemberManagementTest {
         verify(projectMessageRepository, never()).deleteByProjectId(PROJECT_ID);
         verify(taskCommentRepository, never()).deleteByProjectId(PROJECT_ID);
         verify(projectTaskRepository, never()).deleteByProjectId(PROJECT_ID);
+        verify(projectVacancyRepository, never()).deleteByProjectId(PROJECT_ID);
         verify(projectRepository, never()).delete(org.mockito.ArgumentMatchers.any(Project.class));
     }
 

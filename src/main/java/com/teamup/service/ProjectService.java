@@ -27,6 +27,7 @@ import com.teamup.repository.ProjectInvitationRepository;
 import com.teamup.repository.ProjectMemberRepository;
 import com.teamup.repository.ProjectMessageRepository;
 import com.teamup.repository.ProjectTaskRepository;
+import com.teamup.repository.ProjectVacancyRepository;
 import com.teamup.repository.TaskCommentRepository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +45,7 @@ public class ProjectService {
         private final ProjectMessageRepository projectMessageRepository;
         private final ProjectTaskRepository projectTaskRepository;
         private final TaskCommentRepository taskCommentRepository;
+        private final ProjectVacancyRepository projectVacancyRepository;
 
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
@@ -139,6 +141,7 @@ public class ProjectService {
         projectMessageRepository.deleteByProjectId(id);
         taskCommentRepository.deleteByProjectId(id);
         projectTaskRepository.deleteByProjectId(id);
+        projectVacancyRepository.deleteByProjectId(id);
         projectRepository.delete(project);
     }
 
