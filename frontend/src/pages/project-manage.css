@@ -1014,15 +1014,60 @@
     transform: none;
 }
 
-.vacancy-action-button:disabled,
-.manage-vacancy-actions .member-remove-button:disabled {
+.vacancy-action-button:disabled {
     opacity: .55;
     cursor: not-allowed;
 }
 
-.manage-vacancy-actions .member-remove-button {
-    padding: 8px 11px;
+.manage-vacancy-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+
+.manage-vacancy-filters button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 13px;
+    border: 1px solid #e2e8e4;
+    border-radius: 999px;
+    background: #fff;
+    color: #69776f;
+    font: inherit;
     font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.manage-vacancy-filters button:hover {
+    background: #f0f5f1;
+}
+
+.manage-vacancy-filters button.active {
+    border-color: #2f6b4a;
+    background: #2f6b4a;
+    color: #fff;
+}
+
+.manage-vacancy-filters button span {
+    display: grid;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    place-items: center;
+    border-radius: 10px;
+    background: #e9efeb;
+    color: #66776c;
+    font-size: 10px;
+    font-weight: 650;
+}
+
+.manage-vacancy-filters button.active span {
+    background: rgb(255 255 255 / 20%);
+    color: #fff;
 }
 
 @media (max-width: 640px) {

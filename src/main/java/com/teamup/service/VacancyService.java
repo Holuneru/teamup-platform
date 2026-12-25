@@ -5,14 +5,12 @@ import com.teamup.dto.response.VacancyResponse;
 import com.teamup.entity.Project;
 import com.teamup.entity.ProjectVacancy;
 import com.teamup.entity.Skill;
-import com.teamup.enums.ApplicationStatus;
 import com.teamup.enums.ParticipationFormat;
 import com.teamup.enums.VacancyStatus;
 import com.teamup.exception.ForbiddenException;
 import com.teamup.exception.ResourceNotFoundException;
 import com.teamup.exception.SkillNotFoundException;
 import com.teamup.mapper.VacancyMapper;
-import com.teamup.repository.ProjectApplicationRepository;
 import com.teamup.repository.ProjectMemberRepository;
 import com.teamup.repository.ProjectRepository;
 import com.teamup.repository.ProjectVacancyRepository;
@@ -36,7 +34,6 @@ import java.util.stream.Collectors;
 public class VacancyService {
 
     private final ProjectVacancyRepository vacancyRepository;
-    private final ProjectApplicationRepository applicationRepository;
     private final ProjectRepository projectRepository;
     private final ProjectMemberRepository projectMemberRepository;
     private final SkillRepository skillRepository;
@@ -176,21 +173,6 @@ public class VacancyService {
         }
 
         return vacancyMapper.toResponse(vacancy, project.getTitle());
-    }
-
-    @Transactional
-    public void delete(Long id) {
-        ProjectVacancy vacancy = getVacancy(id);
-        Project project = getProject(vacancy.getProjectId());
-        assertOwner(project);
-
-        if (applicationRepository.existsByVacancyIdAndStatus(id, ApplicationStatus.PENDING)) {
-            throw new RuntimeException(
-                    "Нельзя удалить вакансию с активными откликами. Закройте вакансию."
-            );
-        }
-
-        vacancyRepository.delete(vacancy);
     }
 
     private ProjectVacancy getVacancy(Long id) {

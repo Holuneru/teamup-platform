@@ -6,7 +6,6 @@ import com.teamup.entity.Project;
 import com.teamup.entity.ProjectVacancy;
 import com.teamup.entity.Skill;
 import com.teamup.entity.User;
-import com.teamup.enums.ApplicationStatus;
 import com.teamup.enums.ParticipationFormat;
 import com.teamup.enums.VacancyStatus;
 import com.teamup.exception.ForbiddenException;
@@ -14,7 +13,6 @@ import com.teamup.exception.ResourceNotFoundException;
 import com.teamup.exception.SkillNotFoundException;
 import com.teamup.mapper.SkillMapper;
 import com.teamup.mapper.VacancyMapper;
-import com.teamup.repository.ProjectApplicationRepository;
 import com.teamup.repository.ProjectMemberRepository;
 import com.teamup.repository.ProjectRepository;
 import com.teamup.repository.ProjectVacancyRepository;
@@ -54,7 +52,6 @@ class VacancyServiceTest {
     private static final Long REACT_SKILL_ID = 6L;
 
     private ProjectVacancyRepository vacancyRepository;
-    private ProjectApplicationRepository applicationRepository;
     private ProjectRepository projectRepository;
     private ProjectMemberRepository projectMemberRepository;
     private SkillRepository skillRepository;
@@ -63,14 +60,12 @@ class VacancyServiceTest {
     @BeforeEach
     void setUp() {
         vacancyRepository = mock(ProjectVacancyRepository.class);
-        applicationRepository = mock(ProjectApplicationRepository.class);
         projectRepository = mock(ProjectRepository.class);
         projectMemberRepository = mock(ProjectMemberRepository.class);
         skillRepository = mock(SkillRepository.class);
 
         service = new VacancyService(
                 vacancyRepository,
-                applicationRepository,
                 projectRepository,
                 projectMemberRepository,
                 skillRepository,
@@ -370,49 +365,6 @@ class VacancyServiceTest {
         List<VacancyResponse> outsiderResponse = service.getByProject(PROJECT_ID);
         assertEquals(1, outsiderResponse.size());
         assertEquals(VacancyStatus.OPEN, outsiderResponse.get(0).getStatus());
-    }
-
-    @Test
-    void deleteIsBlockedByPendingApplications() {
-        ProjectVacancy vacancy = vacancy(VacancyStatus.OPEN);
-        when(vacancyRepository.findById(VACANCY_ID)).thenReturn(Optional.of(vacancy));
-        when(projectRepository.findById(PROJECT_ID)).thenReturn(Optional.of(project()));
-        when(applicationRepository.existsByVacancyIdAndStatus(
-                VACANCY_ID,
-                ApplicationStatus.PENDING
-        )).thenReturn(true);
-
-        assertThrows(RuntimeException.class, () -> service.delete(VACANCY_ID));
-
-        verify(vacancyRepository, never()).delete(any(ProjectVacancy.class));
-    }
-
-    @Test
-    void deleteIsAllowedWithoutPendingApplications() {
-        ProjectVacancy vacancy = vacancy(VacancyStatus.OPEN);
-        when(vacancyRepository.findById(VACANCY_ID)).thenReturn(Optional.of(vacancy));
-        when(projectRepository.findById(PROJECT_ID)).thenReturn(Optional.of(project()));
-        when(applicationRepository.existsByVacancyIdAndStatus(
-                VACANCY_ID,
-                ApplicationStatus.PENDING
-        )).thenReturn(false);
-
-        service.delete(VACANCY_ID);
-
-        verify(vacancyRepository).delete(vacancy);
-    }
-
-    @Test
-    void nonOwnerCannotDeleteVacancy() {
-        authenticateAs(MEMBER_ID);
-        when(vacancyRepository.findById(VACANCY_ID))
-                .thenReturn(Optional.of(vacancy(VacancyStatus.OPEN)));
-        when(projectRepository.findById(PROJECT_ID)).thenReturn(Optional.of(project()));
-
-        assertThrows(ForbiddenException.class, () -> service.delete(VACANCY_ID));
-
-        verifyNoInteractions(applicationRepository);
-        verify(vacancyRepository, never()).delete(any(ProjectVacancy.class));
     }
 
     @Test

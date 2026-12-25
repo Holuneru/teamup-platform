@@ -64,10 +64,4 @@ public class VacancyController {
     public VacancyResponse reopen(@PathVariable Long id) {
         return vacancyService.reopen(id);
     }
-
-    @DeleteMapping("/vacancies/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) {
-        vacancyService.delete(id);
-    }
 }

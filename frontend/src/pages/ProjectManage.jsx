@@ -81,7 +81,7 @@ export default function ProjectManage() {
     const [vacancyForm, setVacancyForm] = useState(emptyVacancyForm);
     const [savingVacancy, setSavingVacancy] = useState(false);
     const [changingVacancyId, setChangingVacancyId] = useState(null);
-    const [deletingVacancyId, setDeletingVacancyId] = useState(null);
+    const [vacancyFilter, setVacancyFilter] = useState("OPEN");
 
     useEffect(() => {
         api.get("/skills")
@@ -316,6 +316,7 @@ export default function ProjectManage() {
             } else {
                 const res = await api.post(`/projects/${id}/vacancies`, payload);
                 setVacancies(current => [res.data, ...current]);
+                setVacancyFilter("OPEN");
                 notify("Вакансия создана", "success");
             }
             setVacancyFormOpen(false);
@@ -346,34 +347,6 @@ export default function ProjectManage() {
             notify(error.response?.data?.message || "Не удалось изменить статус вакансии.");
         } finally {
             setChangingVacancyId(null);
-        }
-
-    };
-
-    const deleteVacancy = async vacancy => {
-
-        if (!await confirm(`Удалить вакансию «${vacancy.title}»? Это действие необратимо.`, {
-            title: "Удаление вакансии",
-            confirmLabel: "Удалить"
-        })) {
-            return;
-        }
-
-        setDeletingVacancyId(vacancy.id);
-
-        try {
-            await api.delete(`/vacancies/${vacancy.id}`);
-            setVacancies(current => current.filter(item => item.id !== vacancy.id));
-            if (editingVacancyId === vacancy.id) {
-                setVacancyFormOpen(false);
-                setEditingVacancyId(null);
-                setVacancyForm(emptyVacancyForm());
-            }
-            notify("Вакансия удалена", "success");
-        } catch (error) {
-            notify(error.response?.data?.message || "Не удалось удалить вакансию.");
-        } finally {
-            setDeletingVacancyId(null);
         }
 
     };
@@ -418,6 +391,9 @@ export default function ProjectManage() {
     const visibleApplications = applicationFilter === "ALL"
         ? applications
         : applications.filter(app => app.status === applicationFilter);
+    const openVacancies = vacancies.filter(vacancy => vacancy.status === "OPEN");
+    const closedVacancies = vacancies.filter(vacancy => vacancy.status !== "OPEN");
+    const visibleVacancies = vacancyFilter === "OPEN" ? openVacancies : closedVacancies;
 
     return (
 
@@ -649,8 +625,7 @@ export default function ProjectManage() {
                             </div>
                             <div className="manage-vacancy-heading-actions">
                                 <span className="manage-count">
-                                    {vacancies.filter(vacancy => vacancy.status === "OPEN").length} открыто
-                                    {" "}из {vacancies.length}
+                                    {openVacancies.length} открыто из {vacancies.length}
                                 </span>
                                 {!vacancyFormOpen && (
                                     <button
@@ -662,6 +637,25 @@ export default function ProjectManage() {
                                     </button>
                                 )}
                             </div>
+                        </div>
+
+                        <div className="manage-vacancy-filters" role="group" aria-label="Разделы вакансий">
+                            <button
+                                type="button"
+                                className={vacancyFilter === "OPEN" ? "active" : ""}
+                                onClick={() => setVacancyFilter("OPEN")}
+                                aria-pressed={vacancyFilter === "OPEN"}
+                            >
+                                Открытые <span>{openVacancies.length}</span>
+                            </button>
+                            <button
+                                type="button"
+                                className={vacancyFilter === "CLOSED" ? "active" : ""}
+                                onClick={() => setVacancyFilter("CLOSED")}
+                                aria-pressed={vacancyFilter === "CLOSED"}
+                            >
+                                Закрытые <span>{closedVacancies.length}</span>
+                            </button>
                         </div>
 
                         {vacancyFormOpen && (
@@ -770,12 +764,16 @@ export default function ProjectManage() {
                             </form>
                         )}
 
-                        {vacancies.length === 0 ? (
+                        {visibleVacancies.length === 0 ? (
                             <div className="empty-state">
-                                Вакансий пока нет. Создайте первую вакансию, чтобы начать поиск в команду.
+                                {vacancyFilter === "OPEN"
+                                    ? vacancies.length === 0
+                                        ? "Вакансий пока нет. Создайте первую вакансию, чтобы начать поиск в команду."
+                                        : "Открытых вакансий нет. Откройте закрытую вакансию заново, чтобы она снова появилась в каталоге."
+                                    : "Закрытых вакансий пока нет."}
                             </div>
-                        ) : vacancies.map(vacancy => {
-                            const isOpen = vacancy.status === "OPEN";
+                        ) : visibleVacancies.map(vacancy => {
+                            const isOpen = vacancyFilter === "OPEN";
                             return (
                                 <article
                                     key={vacancy.id}
@@ -826,7 +824,7 @@ export default function ProjectManage() {
                                             type="button"
                                             className="vacancy-action-button"
                                             onClick={() => openEditVacancy(vacancy)}
-                                            disabled={savingVacancy || Boolean(deletingVacancyId) || Boolean(changingVacancyId)}
+                                            disabled={savingVacancy || Boolean(changingVacancyId)}
                                         >
                                             <Pencil size={14} /> Изменить
                                         </button>
@@ -834,7 +832,7 @@ export default function ProjectManage() {
                                             type="button"
                                             className="vacancy-action-button"
                                             onClick={() => changeVacancyStatus(vacancy, isOpen ? "close" : "reopen")}
-                                            disabled={savingVacancy || changingVacancyId === vacancy.id || deletingVacancyId === vacancy.id}
+                                            disabled={savingVacancy || changingVacancyId === vacancy.id}
                                         >
                                             {isOpen ? <Lock size={14} /> : <LockOpen size={14} />}
                                             {changingVacancyId === vacancy.id
@@ -842,15 +840,6 @@ export default function ProjectManage() {
                                                 : isOpen
                                                     ? "Закрыть"
                                                     : "Открыть заново"}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="member-remove-button"
-                                            onClick={() => deleteVacancy(vacancy)}
-                                            disabled={savingVacancy || deletingVacancyId === vacancy.id || changingVacancyId === vacancy.id}
-                                        >
-                                            <Trash2 size={14} />
-                                            {deletingVacancyId === vacancy.id ? "Удаление..." : "Удалить"}
                                         </button>
                                     </div>
                                 </article>

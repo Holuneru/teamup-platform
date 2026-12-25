@@ -26,8 +26,6 @@ public interface ProjectApplicationRepository extends JpaRepository<ProjectAppli
 
     Optional<ProjectApplication> findTopByProjectIdAndUserIdOrderByCreatedAtDesc(Long projectId, Long userId);
 
-    boolean existsByVacancyIdAndStatus(Long vacancyId, ApplicationStatus status);
-
     List<ProjectApplication> findByProjectIdAndStatus(
             Long projectId,
             ApplicationStatus status
