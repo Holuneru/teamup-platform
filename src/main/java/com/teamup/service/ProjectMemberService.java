@@ -12,6 +12,10 @@ public class ProjectMemberService {
     private final ProjectMemberRepository repository;
 
     public void addMember(Long projectId, Long userId) {
+        addMember(projectId, userId, null);
+    }
+
+    public void addMember(Long projectId, Long userId, String position) {
 
         repository.findByProjectIdAndUserId(projectId, userId)
                 .ifPresent(member -> {
@@ -22,6 +26,7 @@ public class ProjectMemberService {
                 .projectId(projectId)
                 .userId(userId)
                 .role("MEMBER")
+                .position(position)
                 .build();
 
         repository.save(member);

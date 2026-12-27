@@ -9,18 +9,21 @@ import com.teamup.dto.response.ResumeSnapshot;
 import com.teamup.dto.response.UserShortResponse;
 import com.teamup.entity.Project;
 import com.teamup.entity.ProjectApplication;
+import com.teamup.entity.ProjectVacancy;
 import com.teamup.entity.Resume;
 import com.teamup.entity.User;
 import com.teamup.enums.ApplicationStatus;
 import com.teamup.enums.InvitationStatus;
 import com.teamup.enums.NotificationType;
 import com.teamup.enums.ResumeStatus;
+import com.teamup.enums.VacancyStatus;
 import com.teamup.exception.ResourceNotFoundException;
 import com.teamup.mapper.ResumeMapper;
 import com.teamup.repository.ProjectApplicationRepository;
 import com.teamup.repository.ProjectInvitationRepository;
 import com.teamup.repository.ProjectMemberRepository;
 import com.teamup.repository.ProjectRepository;
+import com.teamup.repository.ProjectVacancyRepository;
 import com.teamup.repository.ResumeRepository;
 import com.teamup.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +46,7 @@ public class ProjectApplicationService {
     private final UserRepository userRepository;
     private final ProjectMemberService memberService;
     private final ProjectRepository projectRepository;
+    private final ProjectVacancyRepository vacancyRepository;
     private final ResumeRepository resumeRepository;
     private final ResumeMapper resumeMapper;
     private final ObjectMapper objectMapper;
@@ -71,7 +75,7 @@ public class ProjectApplicationService {
             throw new RuntimeException("Вы уже являетесь участником проекта");
         }
 
-        repository.findTopByProjectIdAndUserIdOrderByCreatedAtDesc(projectId, userId)
+        repository.findTopByProjectIdAndUserIdAndVacancyIdIsNullOrderByCreatedAtDesc(projectId, userId)
                 .filter(app -> app.getStatus() == ApplicationStatus.PENDING)
                 .ifPresent(app -> {
                     throw new RuntimeException("Вы уже отправляли заявку на этот проект");
@@ -104,21 +108,99 @@ public class ProjectApplicationService {
         return toResponse(app, project.getTitle());
     }
 
+    @Transactional
+    public ApplicationResponse applyToVacancy(Long vacancyId, CreateApplicationRequest request) {
+
+        Long userId = currentUserId();
+
+        ProjectVacancy vacancy = vacancyRepository.findById(vacancyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Вакансия не найдена"));
+
+        if (vacancy.getStatus() != VacancyStatus.OPEN) {
+            throw new RuntimeException("Вакансия закрыта, отклик невозможен");
+        }
+
+        Project project = projectRepository.findByIdWithOwner(vacancy.getProjectId())
+                .orElseThrow(() -> new ResourceNotFoundException("Проект не найден"));
+
+        if (Objects.equals(project.getOwner().getId(), userId)) {
+            throw new RuntimeException("Владелец не может откликнуться на вакансию своего проекта");
+        }
+
+        if (projectMemberRepository.existsByProjectIdAndUserId(vacancy.getProjectId(), userId)) {
+            throw new RuntimeException("Вы уже являетесь участником проекта");
+        }
+
+        if (repository.existsByVacancyIdAndUserIdAndStatus(
+                vacancyId,
+                userId,
+                ApplicationStatus.PENDING
+        )) {
+            throw new RuntimeException("Вы уже откликнулись на эту вакансию");
+        }
+
+        if (request == null || request.getResumeId() == null) {
+            throw new RuntimeException("Для отклика на вакансию нужно выбрать опубликованное резюме");
+        }
+
+        Resume resume = resolveResume(request, userId);
+
+        ProjectApplication app = ProjectApplication.builder()
+                .projectId(vacancy.getProjectId())
+                .vacancyId(vacancy.getId())
+                .userId(userId)
+                .status(ApplicationStatus.PENDING)
+                .resumeId(resume.getId())
+                .resumeSnapshot(serializeSnapshot(resume))
+                .coverLetter(normalize(request.getCoverLetter()))
+                .build();
+
+        repository.save(app);
+
+        User applicant = getUser(app.getUserId());
+
+        notificationService.create(
+                project.getOwner().getId(),
+                userId,
+                NotificationType.APPLICATION_RECEIVED,
+                "Новый отклик на вакансию",
+                applicantName(applicant) + " откликнулся(ась) на вакансию «"
+                        + vacancy.getTitle() + "» в проекте «" + project.getTitle() + "»",
+                "/projects/" + vacancy.getProjectId() + "/manage"
+        );
+
+        return toResponse(app, project.getTitle(), vacancy.getTitle());
+    }
+
     // ===========================
     // GET APPLICATIONS
     // ===========================
 
     public List<ApplicationResponse> getByProject(Long projectId) {
-        return getByProject(projectId, null);
+        return getByProject(projectId, null, null);
     }
 
     public List<ApplicationResponse> getByProject(Long projectId, ApplicationStatus status) {
+        return getByProject(projectId, status, null);
+    }
+
+    public List<ApplicationResponse> getByProject(
+            Long projectId,
+            ApplicationStatus status,
+            Long vacancyId
+    ) {
 
         Project project = ensureProjectOwner(projectId);
 
         List<ProjectApplication> applications = status == null
                 ? repository.findByProjectIdOrderByCreatedAtDesc(projectId)
                 : repository.findByProjectIdAndStatusOrderByCreatedAtDesc(projectId, status);
+
+        if (vacancyId != null) {
+            applications = applications.stream()
+                    .filter(app -> vacancyId.equals(app.getVacancyId()))
+                    .toList();
+        }
 
         return applications.stream()
                 .map(app -> toResponse(app, project.getTitle()))
@@ -153,10 +235,16 @@ public class ProjectApplicationService {
 
         repository.save(app);
 
+        ProjectVacancy vacancy = app.getVacancyId() == null
+                ? null
+                : vacancyRepository.findById(app.getVacancyId()).orElse(null);
+        String position = vacancy == null ? null : positionFromVacancy(vacancy);
+
         if (!projectMemberRepository.existsByProjectIdAndUserId(app.getProjectId(), app.getUserId())) {
             memberService.addMember(
                     app.getProjectId(),
-                    app.getUserId()
+                    app.getUserId(),
+                    position
             );
         }
 
@@ -176,7 +264,7 @@ public class ProjectApplicationService {
                 "/my-applications"
         );
 
-        return toResponse(app, project.getTitle());
+        return toResponse(app, project.getTitle(), vacancy == null ? null : vacancy.getTitle());
     }
 
     // ===========================
@@ -345,6 +433,17 @@ public class ProjectApplicationService {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
+    private String positionFromVacancy(ProjectVacancy vacancy) {
+        String title = normalize(vacancy.getTitle());
+        if (title == null) {
+            return null;
+        }
+        if (title.length() > 100) {
+            return title.substring(0, 100).trim();
+        }
+        return title;
+    }
+
     // ===========================
     // MAPPER
     // ===========================
@@ -357,6 +456,20 @@ public class ProjectApplicationService {
     }
 
     private ApplicationResponse toResponse(ProjectApplication app, String projectTitle) {
+        String vacancyTitle = app.getVacancyId() == null
+                ? null
+                : vacancyRepository.findById(app.getVacancyId())
+                        .map(ProjectVacancy::getTitle)
+                        .orElse(null);
+
+        return toResponse(app, projectTitle, vacancyTitle);
+    }
+
+    private ApplicationResponse toResponse(
+            ProjectApplication app,
+            String projectTitle,
+            String vacancyTitle
+    ) {
 
         User user = getUser(app.getUserId());
 
@@ -364,6 +477,8 @@ public class ProjectApplicationService {
                 .id(app.getId())
                 .projectId(app.getProjectId())
                 .projectTitle(projectTitle)
+                .vacancyId(app.getVacancyId())
+                .vacancyTitle(vacancyTitle)
                 .applicant(
                         UserShortResponse.builder()
                                 .id(user.getId())

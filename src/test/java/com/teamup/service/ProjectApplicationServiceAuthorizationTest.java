@@ -12,6 +12,7 @@ import com.teamup.repository.ProjectApplicationRepository;
 import com.teamup.repository.ProjectInvitationRepository;
 import com.teamup.repository.ProjectMemberRepository;
 import com.teamup.repository.ProjectRepository;
+import com.teamup.repository.ProjectVacancyRepository;
 import com.teamup.repository.ResumeRepository;
 import com.teamup.repository.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -60,6 +61,8 @@ class ProjectApplicationServiceAuthorizationTest {
     private ProjectMemberService memberService;
     @Mock
     private ProjectRepository projectRepository;
+    @Mock
+    private ProjectVacancyRepository vacancyRepository;
     @Mock
     private ResumeRepository resumeRepository;
     @Mock
@@ -125,7 +128,7 @@ class ProjectApplicationServiceAuthorizationTest {
                 .thenReturn(Optional.of(project(PROJECT_ID, OWNER_ID)));
         when(projectMemberRepository.existsByProjectIdAndUserId(PROJECT_ID, APPLICANT_ID))
                 .thenReturn(false);
-        when(applicationRepository.findTopByProjectIdAndUserIdOrderByCreatedAtDesc(PROJECT_ID, APPLICANT_ID))
+        when(applicationRepository.findTopByProjectIdAndUserIdAndVacancyIdIsNullOrderByCreatedAtDesc(PROJECT_ID, APPLICANT_ID))
                 .thenReturn(Optional.empty());
         when(applicationRepository.save(any(ProjectApplication.class)))
                 .thenAnswer(invocation -> {
@@ -166,7 +169,7 @@ class ProjectApplicationServiceAuthorizationTest {
                 .thenReturn(Optional.of(project(PROJECT_ID, OWNER_ID)));
         when(projectMemberRepository.existsByProjectIdAndUserId(PROJECT_ID, APPLICANT_ID))
                 .thenReturn(false);
-        when(applicationRepository.findTopByProjectIdAndUserIdOrderByCreatedAtDesc(PROJECT_ID, APPLICANT_ID))
+        when(applicationRepository.findTopByProjectIdAndUserIdAndVacancyIdIsNullOrderByCreatedAtDesc(PROJECT_ID, APPLICANT_ID))
                 .thenReturn(Optional.of(removedApplication));
         when(applicationRepository.save(any(ProjectApplication.class)))
                 .thenAnswer(invocation -> {
@@ -215,7 +218,7 @@ class ProjectApplicationServiceAuthorizationTest {
 
         service.accept(APPLICATION_ID);
 
-        verify(memberService).addMember(PROJECT_ID, APPLICANT_ID);
+        verify(memberService).addMember(PROJECT_ID, APPLICANT_ID, null);
         assertEquals(ApplicationStatus.ACCEPTED, application.getStatus());
         assertEquals(InvitationStatus.ACCEPTED, invitation.getStatus());
     }

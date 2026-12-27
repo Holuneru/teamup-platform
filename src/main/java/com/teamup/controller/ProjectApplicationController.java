@@ -34,9 +34,10 @@ public class ProjectApplicationController {
     @GetMapping("/{projectId}/applications")
     public List<ApplicationResponse> getApplications(
             @PathVariable Long projectId,
-            @RequestParam(required = false) ApplicationStatus status
+            @RequestParam(required = false) ApplicationStatus status,
+            @RequestParam(required = false) Long vacancyId
     ) {
-        return service.getByProject(projectId, status);
+        return service.getByProject(projectId, status, vacancyId);
     }
 
     //ACCEPT

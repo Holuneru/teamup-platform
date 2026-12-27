@@ -774,8 +774,9 @@ SQL-миграции находятся в `src/main/resources/db/migration/`. �
 
 | Метод | Endpoint | Назначение |
 |---|---|---|
+| `POST` | `/api/vacancies/{id}/apply` | Отклик на открытую вакансию (обязательное опубликованное резюме) |
 | `POST` | `/api/projects/{projectId}/apply` | Подача заявки |
-| `GET` | `/api/projects/{projectId}/applications` | Просмотр заявок проекта |
+| `GET` | `/api/projects/{projectId}/applications` | Просмотр заявок проекта (фильтры `status`, `vacancyId`) |
 | `POST` | `/api/projects/applications/{id}/accept` | Принятие заявки |
 | `POST` | `/api/projects/applications/{id}/reject` | Отклонение заявки |
 | `GET` | `/api/projects/{projectId}/members` | Список участников проекта |

@@ -18,6 +18,7 @@ import com.teamup.repository.ProjectApplicationRepository;
 import com.teamup.repository.ProjectInvitationRepository;
 import com.teamup.repository.ProjectMemberRepository;
 import com.teamup.repository.ProjectRepository;
+import com.teamup.repository.ProjectVacancyRepository;
 import com.teamup.repository.ResumeRepository;
 import com.teamup.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -58,6 +59,7 @@ class ProjectApplicationServiceTest {
     private UserRepository userRepository;
     private ProjectMemberService memberService;
     private ProjectRepository projectRepository;
+    private ProjectVacancyRepository vacancyRepository;
     private ResumeRepository resumeRepository;
     private NotificationService notificationService;
 
@@ -72,6 +74,7 @@ class ProjectApplicationServiceTest {
         userRepository = mock(UserRepository.class);
         memberService = mock(ProjectMemberService.class);
         projectRepository = mock(ProjectRepository.class);
+        vacancyRepository = mock(ProjectVacancyRepository.class);
         resumeRepository = mock(ResumeRepository.class);
         notificationService = mock(NotificationService.class);
 
@@ -82,6 +85,7 @@ class ProjectApplicationServiceTest {
                 userRepository,
                 memberService,
                 projectRepository,
+                vacancyRepository,
                 resumeRepository,
                 new ResumeMapper(new SkillMapper()),
                 objectMapper,
@@ -212,7 +216,7 @@ class ProjectApplicationServiceTest {
     void applyRejectsDuplicatePendingApplication() {
 
         prepareApply();
-        when(applicationRepository.findTopByProjectIdAndUserIdOrderByCreatedAtDesc(PROJECT_ID, APPLICANT_ID))
+        when(applicationRepository.findTopByProjectIdAndUserIdAndVacancyIdIsNullOrderByCreatedAtDesc(PROJECT_ID, APPLICANT_ID))
                 .thenReturn(Optional.of(application(ApplicationStatus.PENDING)));
 
         assertThrows(RuntimeException.class, () -> service.apply(PROJECT_ID, null));
@@ -223,7 +227,7 @@ class ProjectApplicationServiceTest {
     void applyAllowsNewApplicationAfterRejection() {
 
         prepareApply();
-        when(applicationRepository.findTopByProjectIdAndUserIdOrderByCreatedAtDesc(PROJECT_ID, APPLICANT_ID))
+        when(applicationRepository.findTopByProjectIdAndUserIdAndVacancyIdIsNullOrderByCreatedAtDesc(PROJECT_ID, APPLICANT_ID))
                 .thenReturn(Optional.of(application(ApplicationStatus.REJECTED)));
 
         service.apply(PROJECT_ID, null);
@@ -254,7 +258,7 @@ class ProjectApplicationServiceTest {
 
         assertEquals(ApplicationStatus.ACCEPTED, response.getStatus());
         assertNotNull(response.getUpdatedAt());
-        verify(memberService).addMember(PROJECT_ID, APPLICANT_ID);
+        verify(memberService).addMember(PROJECT_ID, APPLICANT_ID, null);
         verify(notificationService).create(
                 eq(APPLICANT_ID),
                 eq(OWNER_ID),
@@ -281,7 +285,7 @@ class ProjectApplicationServiceTest {
         ApplicationResponse response = service.reject(APPLICATION_ID);
 
         assertEquals(ApplicationStatus.REJECTED, response.getStatus());
-        verify(memberService, never()).addMember(any(), any());
+        verify(memberService, never()).addMember(any(), any(), any());
         verify(notificationService).create(
                 eq(APPLICANT_ID),
                 eq(OWNER_ID),
@@ -356,7 +360,7 @@ class ProjectApplicationServiceTest {
                 .thenReturn(Optional.of(project()));
         when(projectMemberRepository.existsByProjectIdAndUserId(PROJECT_ID, APPLICANT_ID))
                 .thenReturn(false);
-        when(applicationRepository.findTopByProjectIdAndUserIdOrderByCreatedAtDesc(PROJECT_ID, APPLICANT_ID))
+        when(applicationRepository.findTopByProjectIdAndUserIdAndVacancyIdIsNullOrderByCreatedAtDesc(PROJECT_ID, APPLICANT_ID))
                 .thenReturn(Optional.empty());
         when(userRepository.findById(APPLICANT_ID)).thenReturn(Optional.of(user(APPLICANT_ID)));
         when(applicationRepository.save(any(ProjectApplication.class)))

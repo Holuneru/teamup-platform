@@ -16,6 +16,10 @@ public class ApplicationResponse {
 
     private String projectTitle;
 
+    private Long vacancyId;
+
+    private String vacancyTitle;
+
     private UserShortResponse applicant;
 
     private ApplicationStatus status;
