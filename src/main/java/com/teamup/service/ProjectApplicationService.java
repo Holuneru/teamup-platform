@@ -40,6 +40,8 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class ProjectApplicationService {
 
+    private static final List<ApplicationStatus> ACTIVE_STATUSES = List.of(ApplicationStatus.PENDING);
+
     private final ProjectApplicationRepository repository;
     private final ProjectInvitationRepository invitationRepository;
     private final ProjectMemberRepository projectMemberRepository;
@@ -234,6 +236,8 @@ public class ProjectApplicationService {
         app.setUpdatedAt(LocalDateTime.now());
 
         repository.save(app);
+
+        removeOtherActiveApplications(app);
 
         ProjectVacancy vacancy = app.getVacancyId() == null
                 ? null
@@ -442,6 +446,26 @@ public class ProjectApplicationService {
             return title.substring(0, 100).trim();
         }
         return title;
+    }
+
+    private void removeOtherActiveApplications(ProjectApplication accepted) {
+
+        List<ProjectApplication> activeApplications =
+                repository.findByProjectIdAndUserIdAndStatusIn(
+                        accepted.getProjectId(),
+                        accepted.getUserId(),
+                        ACTIVE_STATUSES
+                );
+
+        for (ProjectApplication active : activeApplications) {
+            if (Objects.equals(active.getId(), accepted.getId())) {
+                continue;
+            }
+            active.setStatus(ApplicationStatus.REMOVED);
+            active.setUpdatedAt(LocalDateTime.now());
+            repository.save(active);
+        }
+
     }
 
     // ===========================

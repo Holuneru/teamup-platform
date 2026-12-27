@@ -25,6 +25,7 @@ const STATUS_FILTERS = [
     { value: "PENDING", label: "Новые" },
     { value: "ACCEPTED", label: "Принятые" },
     { value: "REJECTED", label: "Отклонённые" },
+    { value: "REMOVED", label: "Снятые" },
     { value: "ALL", label: "Все" }
 ];
 

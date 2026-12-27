@@ -270,6 +270,57 @@ class ProjectApplicationServiceTest {
     }
 
     @Test
+    void acceptOrdinaryApplicationRemovesOtherActiveApplications() {
+
+        authenticateAs(OWNER_ID);
+        ProjectApplication application = application(ApplicationStatus.PENDING);
+        ProjectApplication vacancyApplication = ProjectApplication.builder()
+                .id(APPLICATION_ID + 1)
+                .projectId(PROJECT_ID)
+                .vacancyId(40L)
+                .userId(APPLICANT_ID)
+                .status(ApplicationStatus.PENDING)
+                .build();
+
+        prepareAccept(application);
+        when(applicationRepository.findByProjectIdAndUserIdAndStatusIn(
+                PROJECT_ID,
+                APPLICANT_ID,
+                List.of(ApplicationStatus.PENDING)
+        )).thenReturn(List.of(application, vacancyApplication));
+
+        ApplicationResponse response = service.accept(APPLICATION_ID);
+
+        assertEquals(ApplicationStatus.ACCEPTED, response.getStatus());
+        assertEquals(ApplicationStatus.REMOVED, vacancyApplication.getStatus());
+        assertNotNull(vacancyApplication.getUpdatedAt());
+        verify(memberService).addMember(PROJECT_ID, APPLICANT_ID, null);
+        verify(applicationRepository).save(vacancyApplication);
+        verify(applicationRepository).findByProjectIdAndUserIdAndStatusIn(
+                PROJECT_ID,
+                APPLICANT_ID,
+                List.of(ApplicationStatus.PENDING)
+        );
+    }
+
+    @Test
+    void acceptRejectsProcessedApplication() {
+
+        authenticateAs(OWNER_ID);
+        ProjectApplication removedApplication = application(ApplicationStatus.REMOVED);
+
+        when(applicationRepository.findById(APPLICATION_ID))
+                .thenReturn(Optional.of(removedApplication));
+        when(projectRepository.findByIdWithOwner(PROJECT_ID))
+                .thenReturn(Optional.of(project()));
+
+        assertThrows(RuntimeException.class, () -> service.accept(APPLICATION_ID));
+
+        verify(memberService, never()).addMember(any(), any(), any());
+        verify(applicationRepository, never()).save(any(ProjectApplication.class));
+    }
+
+    @Test
     void rejectNotifiesApplicant() {
 
         authenticateAs(OWNER_ID);
@@ -369,6 +420,20 @@ class ProjectApplicationServiceTest {
                     saved.setId(APPLICATION_ID);
                     return saved;
                 });
+    }
+
+    private void prepareAccept(ProjectApplication application) {
+        when(applicationRepository.findById(APPLICATION_ID))
+                .thenReturn(Optional.of(application));
+        when(projectRepository.findByIdWithOwner(PROJECT_ID))
+                .thenReturn(Optional.of(project()));
+        when(projectMemberRepository.existsByProjectIdAndUserId(PROJECT_ID, APPLICANT_ID))
+                .thenReturn(false);
+        when(invitationRepository.findByProjectIdAndUserId(PROJECT_ID, APPLICANT_ID))
+                .thenReturn(Optional.empty());
+        when(userRepository.findById(APPLICANT_ID)).thenReturn(Optional.of(user(APPLICANT_ID)));
+        when(applicationRepository.save(any(ProjectApplication.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     private static Project project() {

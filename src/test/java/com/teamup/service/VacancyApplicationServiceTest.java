@@ -305,6 +305,46 @@ class VacancyApplicationServiceTest {
     }
 
     @Test
+    void acceptVacancyApplicationRemovesOtherPendingProjectApplication() {
+
+        authenticateAs(OWNER_ID);
+        ProjectApplication vacancyApplication = applicationWithVacancy(ApplicationStatus.PENDING);
+        ProjectApplication ordinaryApplication = ProjectApplication.builder()
+                .id(APPLICATION_ID + 1)
+                .projectId(PROJECT_ID)
+                .userId(APPLICANT_ID)
+                .status(ApplicationStatus.PENDING)
+                .build();
+
+        when(applicationRepository.findById(APPLICATION_ID))
+                .thenReturn(Optional.of(vacancyApplication));
+        when(projectRepository.findByIdWithOwner(PROJECT_ID))
+                .thenReturn(Optional.of(project()));
+        when(vacancyRepository.findById(VACANCY_ID))
+                .thenReturn(Optional.of(vacancy(VacancyStatus.OPEN)));
+        when(projectMemberRepository.existsByProjectIdAndUserId(PROJECT_ID, APPLICANT_ID))
+                .thenReturn(false);
+        when(invitationRepository.findByProjectIdAndUserId(PROJECT_ID, APPLICANT_ID))
+                .thenReturn(Optional.empty());
+        when(userRepository.findById(APPLICANT_ID)).thenReturn(Optional.of(user(APPLICANT_ID)));
+        when(applicationRepository.findByProjectIdAndUserIdAndStatusIn(
+                PROJECT_ID,
+                APPLICANT_ID,
+                List.of(ApplicationStatus.PENDING)
+        )).thenReturn(List.of(vacancyApplication, ordinaryApplication));
+        when(applicationRepository.save(any(ProjectApplication.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.accept(APPLICATION_ID);
+
+        assertEquals(ApplicationStatus.ACCEPTED, vacancyApplication.getStatus());
+        assertEquals(ApplicationStatus.REMOVED, ordinaryApplication.getStatus());
+        assertNotNull(ordinaryApplication.getUpdatedAt());
+        verify(memberService).addMember(PROJECT_ID, APPLICANT_ID, "Backend-разработчик");
+        verify(applicationRepository).save(ordinaryApplication);
+    }
+
+    @Test
     void acceptVacancyApplicationTruncatesLongTitleForPosition() {
 
         authenticateAs(OWNER_ID);
