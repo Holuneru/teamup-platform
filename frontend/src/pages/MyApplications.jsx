@@ -87,7 +87,7 @@ export default function MyApplications() {
                         <h1>Мои отклики</h1>
 
                         <p className="applications-subtitle">
-                            Заявки, которые вы отправили на проекты.
+                            Заявки на проекты и отклики на вакансии, которые вы отправили.
                         </p>
 
                     </div>
@@ -166,6 +166,15 @@ export default function MyApplications() {
                                             </span>
 
                                         </div>
+
+                                        {application.vacancyId && (
+                                            <p className="my-application-vacancy">
+                                                Вакансия:{" "}
+                                                <Link to={`/vacancies/${application.vacancyId}`}>
+                                                    {application.vacancyTitle || "Вакансия"}
+                                                </Link>
+                                            </p>
+                                        )}
 
                                         <p className="my-application-date">
                                             Отправлен {formatDate(application.createdAt)}

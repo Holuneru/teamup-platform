@@ -104,6 +104,7 @@ export default function ProjectDetails() {
                     (applicationsRes.data ?? []).some(
                         application =>
                             application.projectId === Number(id)
+                            && application.vacancyId == null
                             && application.status === "PENDING"
                     )
                 );

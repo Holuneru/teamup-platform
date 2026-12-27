@@ -2,8 +2,12 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import Layout from "../components/Layout";
+import ResumePreview from "../components/ResumePreview";
+import { useFeedback } from "../context/FeedbackContext";
+import { useUser } from "../context/UserContext";
 import api from "../api/axios";
 
+import "./project-details.css";
 import "./vacancies.css";
 
 const FORMAT_LABELS = {
@@ -19,12 +23,21 @@ const formatDate = value => (
 export default function VacancyDetails() {
 
     const { id } = useParams();
+    const { user, loading: userLoading } = useUser();
+    const { notify } = useFeedback();
 
     const [vacancy, setVacancy] = useState(null);
     const [loadedId, setLoadedId] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [reloadToken, setReloadToken] = useState(0);
+
+    const [appliedVacancyId, setAppliedVacancyId] = useState(null);
+    const [applyOpenForId, setApplyOpenForId] = useState(null);
+    const [resume, setResume] = useState(null);
+    const [resumeLoading, setResumeLoading] = useState(false);
+    const [coverLetter, setCoverLetter] = useState("");
+    const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
 
@@ -67,6 +80,110 @@ export default function VacancyDetails() {
         };
 
     }, [id, reloadToken]);
+
+    useEffect(() => {
+
+        let cancelled = false;
+
+        api.get("/applications/my")
+            .then(res => {
+                if (!cancelled) {
+                    const hasPending = (res.data ?? []).some(
+                        application =>
+                            application.vacancyId === Number(id)
+                            && application.status === "PENDING"
+                    );
+                    setAppliedVacancyId(hasPending ? id : null);
+                }
+            })
+            .catch(err => {
+                if (!cancelled) {
+                    setAppliedVacancyId(null);
+                }
+                console.log(
+                    "Ошибка загрузки откликов:",
+                    err.response?.status,
+                    err.response?.data ?? err.message
+                );
+            });
+
+        return () => {
+            cancelled = true;
+        };
+
+    }, [id, reloadToken]);
+
+    const openApplyModal = async () => {
+
+        setCoverLetter("");
+        setApplyOpenForId(id);
+        setResumeLoading(true);
+
+        try {
+
+            const res = await api.get("/resume/me");
+
+            setResume(res.data);
+
+        } catch (err) {
+
+            if (err.response?.status !== 404) {
+                notify("Не удалось загрузить резюме.");
+            }
+
+            setResume(null);
+
+        } finally {
+
+            setResumeLoading(false);
+
+        }
+
+    };
+
+    const closeApplyModal = () => {
+
+        if (!submitting) {
+            setApplyOpenForId(null);
+        }
+
+    };
+
+    const handleApply = async event => {
+
+        event.preventDefault();
+
+        if (resume?.status !== "PUBLISHED") {
+            notify("Для отклика на вакансию нужно опубликованное резюме.");
+            return;
+        }
+
+        setSubmitting(true);
+
+        try {
+
+            await api.post(`/vacancies/${id}/apply`, {
+                resumeId: resume.id,
+                coverLetter: coverLetter.trim() ? coverLetter.trim() : null
+            });
+
+            setAppliedVacancyId(id);
+            setApplyOpenForId(null);
+            setCoverLetter("");
+            notify("Отклик отправлен", "success");
+
+        } catch (err) {
+
+            console.log(err);
+            notify(err.response?.data?.message || "Не удалось отправить отклик.");
+
+        } finally {
+
+            setSubmitting(false);
+
+        }
+
+    };
 
     const retry = () => {
         setLoading(true);
@@ -139,6 +256,10 @@ export default function VacancyDetails() {
 
     const skills = vacancy.skills ?? [];
     const isOpen = vacancy.status === "OPEN";
+    const applied = appliedVacancyId === id;
+    const applyOpen = applyOpenForId === id;
+    const isOwner = user?.id === vacancy.createdById;
+    const canApply = isOpen && !userLoading && Boolean(user) && !isOwner;
 
     return (
 
@@ -165,6 +286,16 @@ export default function VacancyDetails() {
                                 </span>
                             </div>
                         </div>
+                        {canApply && (
+                            <button
+                                type="button"
+                                className="vacancy-apply-button"
+                                onClick={openApplyModal}
+                                disabled={applied}
+                            >
+                                {applied ? "Отклик отправлен" : "Откликнуться"}
+                            </button>
+                        )}
                     </header>
 
                     <section className="vacancy-details-section">
@@ -235,6 +366,109 @@ export default function VacancyDetails() {
                     </footer>
 
                 </article>
+
+                {applyOpen && (
+                    <div
+                        className="apply-modal-backdrop"
+                        onMouseDown={event => {
+                            if (event.target === event.currentTarget) {
+                                closeApplyModal();
+                            }
+                        }}
+                    >
+                        <form
+                            className="apply-modal"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="vacancy-apply-modal-title"
+                            onSubmit={handleApply}
+                        >
+                            <header className="apply-modal-header">
+                                <div>
+                                    <span className="apply-modal-eyebrow">ОТКЛИК НА ВАКАНСИЮ</span>
+                                    <h2 id="vacancy-apply-modal-title">Отклик на вакансию</h2>
+                                    <p>
+                                        {vacancy.title}
+                                        {vacancy.projectTitle ? ` · ${vacancy.projectTitle}` : ""}
+                                    </p>
+                                </div>
+                            </header>
+
+                            <section className="apply-modal-section">
+                                <h3>Резюме</h3>
+                                {resumeLoading ? (
+                                    <p className="apply-modal-hint">Загружаем резюме...</p>
+                                ) : resume ? (
+                                    resume.status === "PUBLISHED" ? (
+                                        <>
+                                            <p className="apply-modal-hint">
+                                                К отклику будет приложено резюме «{resume.desiredRole || "Без роли"}».
+                                            </p>
+                                            <ResumePreview resume={resume} />
+                                        </>
+                                    ) : (
+                                        <p className="apply-modal-hint">
+                                            Резюме сохранено как черновик. Для отклика на вакансию нужно
+                                            опубликованное резюме.{" "}
+                                            <Link to="/resume" onClick={closeApplyModal}>
+                                                Опубликуйте его
+                                            </Link>
+                                            .
+                                        </p>
+                                    )
+                                ) : (
+                                    <p className="apply-modal-hint">
+                                        Резюме не заполнено. Для отклика на вакансию нужно опубликованное
+                                        резюме.{" "}
+                                        <Link to="/resume" onClick={closeApplyModal}>
+                                            Заполнить резюме
+                                        </Link>
+                                        .
+                                    </p>
+                                )}
+                            </section>
+
+                            <section className="apply-modal-section">
+                                <label className="apply-modal-label" htmlFor="vacancy-apply-cover-letter">
+                                    Сопроводительное письмо
+                                </label>
+                                <textarea
+                                    id="vacancy-apply-cover-letter"
+                                    rows={5}
+                                    maxLength={1000}
+                                    value={coverLetter}
+                                    onChange={event => setCoverLetter(event.target.value)}
+                                    placeholder="Почему хотите откликнуться на эту вакансию и чем можете быть полезны"
+                                />
+                                <span className="apply-modal-counter">
+                                    {coverLetter.length}/1000
+                                </span>
+                            </section>
+
+                            <div className="apply-modal-actions">
+                                <button
+                                    type="button"
+                                    className="apply-modal-cancel"
+                                    onClick={closeApplyModal}
+                                    disabled={submitting}
+                                >
+                                    Отмена
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="apply-modal-submit"
+                                    disabled={
+                                        submitting
+                                        || resumeLoading
+                                        || resume?.status !== "PUBLISHED"
+                                    }
+                                >
+                                    {submitting ? "Отправляем..." : "Отправить отклик"}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                )}
 
             </div>
 

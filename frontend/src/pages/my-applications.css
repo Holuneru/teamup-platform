@@ -214,6 +214,30 @@
 
 }
 
+.my-application-vacancy {
+
+    margin: 0;
+
+    color: #6b7280;
+    font-size: 13px;
+
+}
+
+.my-application-vacancy a {
+
+    color: #2563eb;
+    font-weight: 600;
+    text-decoration: none;
+
+}
+
+.my-application-vacancy a:hover {
+
+    color: #1d4ed8;
+    text-decoration: underline;
+
+}
+
 .my-application-date {
 
     margin: 0;

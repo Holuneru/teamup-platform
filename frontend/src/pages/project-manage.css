@@ -701,6 +701,25 @@
     color: #fff;
 }
 
+.manage-application-vacancy-filter {
+    max-width: 240px;
+    min-height: 30px;
+    padding: 4px 10px;
+    border: 1px solid #e2e8e4;
+    border-radius: 8px;
+    background: #fff;
+    color: #46564c;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.manage-application-vacancy-filter:focus {
+    border-color: #2f6b4a;
+    outline: 2px solid #dcebe1;
+}
+
 .manage-application-card {
     flex-direction: column;
     align-items: stretch;
@@ -752,6 +771,22 @@
     margin: 0;
     color: #8a978f;
     font-size: 11px;
+}
+
+.manage-application-vacancy {
+    margin: 0;
+    color: #69776f;
+    font-size: 12px;
+}
+
+.manage-application-vacancy a {
+    color: #2f6b4a;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.manage-application-vacancy a:hover {
+    text-decoration: underline;
 }
 
 .manage-application-letter {

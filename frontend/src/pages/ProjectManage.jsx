@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useUser } from "../context/UserContext";
 import { ArrowUpRight, BriefcaseBusiness, Lock, LockOpen, Pencil, Plus, Trash2, Users, X } from "lucide-react";
 import { useFeedback } from "../context/FeedbackContext";
@@ -57,6 +57,7 @@ export default function ProjectManage() {
 
     const [applications, setApplications] = useState([]);
     const [applicationFilter, setApplicationFilter] = useState("PENDING");
+    const [applicationVacancyFilter, setApplicationVacancyFilter] = useState("ALL");
     const [processingApplicationId, setProcessingApplicationId] = useState(null);
     const [members, setMembers] = useState([]);
     const [projectTitle, setProjectTitle] = useState("");
@@ -388,9 +389,17 @@ export default function ProjectManage() {
     };
 
     const pendingCount = applications.filter(app => app.status === "PENDING").length;
-    const visibleApplications = applicationFilter === "ALL"
-        ? applications
-        : applications.filter(app => app.status === applicationFilter);
+    const visibleApplications = applications
+        .filter(app => applicationFilter === "ALL" || app.status === applicationFilter)
+        .filter(app => {
+            if (applicationVacancyFilter === "ALL") {
+                return true;
+            }
+            if (applicationVacancyFilter === "NONE") {
+                return app.vacancyId == null;
+            }
+            return app.vacancyId === Number(applicationVacancyFilter);
+        });
     const openVacancies = vacancies.filter(vacancy => vacancy.status === "OPEN");
     const closedVacancies = vacancies.filter(vacancy => vacancy.status !== "OPEN");
     const visibleVacancies = vacancyFilter === "OPEN" ? openVacancies : closedVacancies;
@@ -480,12 +489,29 @@ export default function ProjectManage() {
                                     {filter.label}
                                 </button>
                             ))}
+                            <select
+                                className="manage-application-vacancy-filter"
+                                aria-label="Фильтр заявок по вакансии"
+                                value={applicationVacancyFilter}
+                                onChange={event => setApplicationVacancyFilter(event.target.value)}
+                            >
+                                <option value="ALL">Все вакансии</option>
+                                <option value="NONE">Без вакансии</option>
+                                {vacancies.map(vacancy => (
+                                    <option key={vacancy.id} value={String(vacancy.id)}>
+                                        {vacancy.title}
+                                        {vacancy.status === "OPEN" ? "" : " (закрыта)"}
+                                    </option>
+                                ))}
+                            </select>
                         </div>
                         {visibleApplications.length === 0 ? (
                             <div className="empty-state">
-                                {applicationFilter === "PENDING"
-                                    ? "Новых заявок пока нет."
-                                    : "Заявок с таким статусом нет."}
+                                {applicationVacancyFilter !== "ALL"
+                                    ? "Заявок по выбранной вакансии нет."
+                                    : applicationFilter === "PENDING"
+                                        ? "Новых заявок пока нет."
+                                        : "Заявок с таким статусом нет."}
                             </div>
                         ) : visibleApplications.map(app => (
                             <article key={app.id} className="manage-card manage-application-card">
@@ -496,6 +522,14 @@ export default function ProjectManage() {
                                             {STATUS_LABELS[app.status] || app.status}
                                         </span>
                                     </div>
+                                    {app.vacancyId && (
+                                        <p className="manage-application-vacancy">
+                                            Вакансия:{" "}
+                                            <Link to={`/vacancies/${app.vacancyId}`}>
+                                                {app.vacancyTitle || "Вакансия"}
+                                            </Link>
+                                        </p>
+                                    )}
                                     <p className="manage-application-date">
                                         Отправлена {formatDate(app.createdAt)}
                                         {app.updatedAt && app.status !== "PENDING" && (
