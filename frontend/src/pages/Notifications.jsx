@@ -152,13 +152,23 @@ export default function Notifications() {
                         <span className="messaging-eyebrow">TeamUp / Активность</span>
                         <h1>Уведомления</h1>
                     </div>
-                    <button
-                        className="mark-all-button"
-                        onClick={markAllRead}
-                        disabled={!unreadCount || deleting}
-                    >
-                        <CheckCheck size={17} /> Прочитать все
-                    </button>
+                    <div className="messaging-heading-actions">
+                        <button
+                            className="mark-all-button"
+                            onClick={markAllRead}
+                            disabled={!unreadCount || deleting}
+                        >
+                            <CheckCheck size={17} /> Прочитать все
+                        </button>
+                        <button
+                            type="button"
+                            className="clear-all-button"
+                            onClick={handleDeleteAll}
+                            disabled={!notifications.length || deleting}
+                        >
+                            <Trash2 size={15} /> Очистить все
+                        </button>
+                    </div>
                 </header>
                 {loading ? <p className="messaging-muted">Загрузка...</p> : notifications.length === 0 ? (
                     <div className="notifications-empty">
@@ -188,14 +198,6 @@ export default function Notifications() {
                                 >
                                     <Trash2 size={15} />
                                     Удалить выбранные{selectedIds.length ? ` (${selectedIds.length})` : ""}
-                                </button>
-                                <button
-                                    type="button"
-                                    className="notification-action danger"
-                                    onClick={handleDeleteAll}
-                                    disabled={deleting}
-                                >
-                                    <Trash2 size={15} /> Очистить все
                                 </button>
                             </div>
                         </div>

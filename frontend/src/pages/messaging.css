@@ -42,6 +42,11 @@
 
 .mark-all-button:disabled { opacity: .45; cursor: default; }
 
+.messaging-heading-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.clear-all-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 11px; border: 0; border-radius: 6px; background: transparent; color: #78857f; font: inherit; font-size: 13px; cursor: pointer; }
+.clear-all-button:not(:disabled):hover { background: #fcebea; color: #b42318; }
+.clear-all-button:disabled { opacity: .45; cursor: default; }
+
 .messaging-shell {
     display: grid;
     grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
@@ -162,8 +167,8 @@
 .notification-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .notification-action { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 0 11px; border: 1px solid #d5dfda; border-radius: 6px; background: #fff; color: #33433e; font: inherit; font-size: 13px; cursor: pointer; }
 .notification-action:disabled { opacity: .45; cursor: default; }
-.notification-action.danger { color: #b42318; border-color: #f0c7c3; }
-.notification-action.danger:not(:disabled):hover { background: #fcebea; }
+.notification-action.danger { color: #b42318; border-color: #f0c7c3; background: #fdf1f0; }
+.notification-action.danger:not(:disabled):hover { background: #fce3e1; }
 .notification-feed { border-top: 1px solid #dce4df; }
 .notification-entry { display: flex; align-items: stretch; border-bottom: 1px solid #dce4df; background: #fff; }
 .notification-entry.unread { background: #f0f6f2; }
@@ -185,7 +190,10 @@
     .chat-panel { min-height: 430px; }
     .chat-message { max-width: 88%; }
     .messaging-heading h1 { font-size: 25px; }
+    .messaging-heading { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+    .messaging-heading-actions { width: 100%; justify-content: flex-start; }
     .mark-all-button { padding: 0 9px; font-size: 12px; }
+    .clear-all-button { padding: 0 8px; font-size: 12px; }
     .notification-toolbar { align-items: flex-start; flex-direction: column; }
     .notification-actions { width: 100%; }
     .notification-action { flex: 1; padding: 0 9px; font-size: 12px; }
