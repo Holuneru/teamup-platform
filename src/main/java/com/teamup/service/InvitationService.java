@@ -216,10 +216,8 @@ public class InvitationService {
 
     public List<String> getInvitationStatuses(Long userId) {
 
-        Long ownerId = (Long) SecurityContextHolder
-                .getContext()
-                .getAuthentication()
-                .getPrincipal();
+        // Статусы отдаются только по проектам, которыми владеет текущий пользователь.
+        Long ownerId = currentUserId();
 
         List<Project> projects =
                 projectRepository.findByOwnerIdWithMembers(ownerId);

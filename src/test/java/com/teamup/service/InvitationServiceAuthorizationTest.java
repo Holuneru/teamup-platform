@@ -114,6 +114,49 @@ class InvitationServiceAuthorizationTest {
     }
 
     @Test
+    void invitationStatusesAreScopedToProjectsOwnedByCurrentUser() {
+        authenticateAs(OWNER_ID);
+        Project memberProject = Project.builder().id(10L).build();
+        Project invitedProject = Project.builder().id(11L).build();
+        Project emptyProject = Project.builder().id(12L).build();
+
+        when(projectRepository.findByOwnerIdWithMembers(OWNER_ID))
+                .thenReturn(List.of(memberProject, invitedProject, emptyProject));
+        when(memberRepository.existsByProjectIdAndUserId(10L, INVITED_USER_ID)).thenReturn(true);
+        when(memberRepository.existsByProjectIdAndUserId(11L, INVITED_USER_ID)).thenReturn(false);
+        when(memberRepository.existsByProjectIdAndUserId(12L, INVITED_USER_ID)).thenReturn(false);
+        when(invitationRepository.findByProjectIdAndUserId(11L, INVITED_USER_ID))
+                .thenReturn(Optional.of(ProjectInvitation.builder()
+                        .id(INVITATION_ID)
+                        .projectId(11L)
+                        .userId(INVITED_USER_ID)
+                        .status(InvitationStatus.PENDING)
+                        .build()));
+        when(invitationRepository.findByProjectIdAndUserId(12L, INVITED_USER_ID))
+                .thenReturn(Optional.empty());
+
+        List<String> statuses = service.getInvitationStatuses(INVITED_USER_ID);
+
+        assertEquals(List.of("10:MEMBER", "11:PENDING", "12:NONE"), statuses);
+        verify(projectRepository).findByOwnerIdWithMembers(OWNER_ID);
+        verify(projectRepository, never()).findByOwnerIdWithMembers(INVITED_USER_ID);
+        verify(projectRepository, never()).findByOwnerIdWithMembers(OTHER_USER_ID);
+        verify(invitationRepository, never()).findByProjectIdAndUserId(10L, INVITED_USER_ID);
+    }
+
+    @Test
+    void invitationStatusesDoNotQueryInvitationsWithoutOwnedProjects() {
+        authenticateAs(OWNER_ID);
+        when(projectRepository.findByOwnerIdWithMembers(OWNER_ID)).thenReturn(List.of());
+
+        List<String> statuses = service.getInvitationStatuses(INVITED_USER_ID);
+
+        assertEquals(List.of(), statuses);
+        verify(projectRepository).findByOwnerIdWithMembers(OWNER_ID);
+        verifyNoInteractions(invitationRepository, memberRepository);
+    }
+
+    @Test
     void acceptingInvitationAddsMemberAndClosesPendingApplication() {
         authenticateAs(INVITED_USER_ID);
         ProjectInvitation invitation = invitation(INVITED_USER_ID);
