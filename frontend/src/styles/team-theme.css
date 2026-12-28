@@ -141,20 +141,20 @@ button:hover {
     max-height: calc(100vh - 66px);
     overflow-y: auto;
     overscroll-behavior: contain;
-    flex: 0 0 230px;
+    flex: 0 0 248px;
     border-right: 1px solid var(--team-line);
     background: rgb(255 255 255 / 88%);
 }
 
 .sidebar-label { color: var(--team-muted); }
-.sidebar-group + .sidebar-group { border-top-color: var(--team-line); }
+.sidebar-group.expanded { background: #f5f9f6; }
 .sidebar .sidebar-group-trigger { color: var(--team-ink); }
-.sidebar .sidebar-group-trigger:hover,
-.sidebar .sidebar-group-trigger.expanded { background: #eaf1e9; color: var(--team-forest); }
-.sidebar-group-items { border-left-color: #c9d8cd; }
+.sidebar .sidebar-group-trigger:hover { background: #e8f1ea; color: var(--team-forest); }
+.sidebar-group.has-active > .sidebar-group-trigger { color: var(--team-forest); }
+.sidebar-group-items { border-left-color: #d3e0d6; }
 .sidebar .sidebar-link { color: var(--team-text); }
-.sidebar .sidebar-link:hover { background: #f1f5f0; color: var(--team-forest); }
-.sidebar .sidebar-link.active { background: #e5eee5; color: var(--team-forest); }
+.sidebar .sidebar-link:hover { background: #eef4ef; color: var(--team-forest); }
+.sidebar .sidebar-link.active { background: #e1ede5; color: var(--team-forest); }
 
 .page {
     max-width: 1440px;

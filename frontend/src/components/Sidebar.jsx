@@ -138,7 +138,10 @@ export default function Sidebar() {
                     const groupIsActive = group.items.some(item => isActivePath(location.pathname, item.path));
 
                     return (
-                        <section className={`sidebar-group ${groupIsActive ? "has-active" : ""}`} key={group.id}>
+                        <section
+                            className={`sidebar-group ${isExpanded ? "expanded" : ""} ${groupIsActive ? "has-active" : ""}`.trim()}
+                            key={group.id}
+                        >
                             <button
                                 className={`sidebar-group-trigger ${isExpanded ? "expanded" : ""}`}
                                 onClick={() => toggleGroup(group.id)}
