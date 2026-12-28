@@ -38,7 +38,8 @@
 }
 
 .sidebar .sidebar-group-trigger,
-.sidebar .sidebar-link {
+.sidebar .sidebar-link,
+.sidebar .sidebar-home {
     width: 100%;
     border: 0;
     display: flex;
@@ -47,6 +48,32 @@
     font-family: inherit;
     cursor: pointer;
     transition: background .16s ease, color .16s ease, box-shadow .16s ease;
+}
+
+.sidebar .sidebar-home {
+    min-height: 44px;
+    gap: 10px;
+    padding: 0 10px;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--team-ink, #1b3025);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.sidebar .sidebar-home span {
+    flex: 1;
+}
+
+.sidebar .sidebar-home:hover {
+    background: #e8f1ea;
+    color: var(--team-forest, #204d37);
+}
+
+.sidebar .sidebar-home.active {
+    background: #e1ede5;
+    color: var(--team-forest, #204d37);
+    box-shadow: inset 3px 0 0 var(--team-leaf, #347454);
 }
 
 .sidebar .sidebar-group-trigger {
@@ -125,7 +152,8 @@
 }
 
 .sidebar .sidebar-group-trigger:focus-visible,
-.sidebar .sidebar-link:focus-visible {
+.sidebar .sidebar-link:focus-visible,
+.sidebar .sidebar-home:focus-visible {
     outline: 2px solid var(--team-leaf, #347454);
     outline-offset: 2px;
 }
@@ -155,6 +183,12 @@
         font-size: 13px;
     }
 
+    .sidebar .sidebar-home {
+        gap: 8px;
+        padding: 0 8px;
+        font-size: 13px;
+    }
+
     .sidebar-group-items {
         margin: 2px 0 4px 9px;
         padding-left: 6px;
@@ -172,6 +206,7 @@
     .sidebar-group,
     .sidebar .sidebar-group-trigger,
     .sidebar .sidebar-link,
+    .sidebar .sidebar-home,
     .sidebar-chevron {
         transition: none;
     }

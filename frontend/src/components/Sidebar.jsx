@@ -24,13 +24,22 @@ const EXPANDED_GROUPS_KEY = "sidebar-expanded-groups";
 
 const GROUPS = [
     {
-        id: "overview",
-        name: "Обзор",
-        icon: House,
+        id: "profile",
+        name: "Обо мне",
+        icon: User,
         items: [
-            { name: "Главная", path: "/dashboard", icon: House },
             { name: "Профиль", path: "/profile", icon: User },
             { name: "Резюме", path: "/resume", icon: FileText },
+            { name: "Мои отклики", path: "/my-applications", icon: Send }
+        ]
+    },
+    {
+        id: "search",
+        name: "Поиск",
+        icon: Search,
+        items: [
+            { name: "Поиск проектов", path: "/projects", icon: Search },
+            { name: "Вакансии", path: "/vacancies", icon: BriefcaseBusiness },
             { name: "Поиск людей", path: "/people", icon: Users }
         ]
     },
@@ -39,11 +48,8 @@ const GROUPS = [
         name: "Проекты",
         icon: FolderOpen,
         items: [
-            { name: "Поиск проектов", path: "/projects", icon: Search },
-            { name: "Вакансии", path: "/vacancies", icon: BriefcaseBusiness },
             { name: "Мои проекты", path: "/my-projects", icon: Folder },
             { name: "Где я участник", path: "/participating-projects", icon: Users },
-            { name: "Мои отклики", path: "/my-applications", icon: Send },
             { name: "Создать проект", path: "/create-project", icon: SquarePlus }
         ]
     },
@@ -60,11 +66,54 @@ const GROUPS = [
 
 const GROUP_IDS = new Set(GROUPS.map(group => group.id));
 
-const isActivePath = (pathname, path) => pathname === path || pathname.startsWith(`${path}/`);
-
-const findActiveGroupId = pathname => GROUPS.find(
-    group => group.items.some(item => isActivePath(pathname, item.path))
-)?.id ?? null;
+const resolveActiveItem = pathname => {
+    if (pathname === "/dashboard") {
+        return "/dashboard";
+    }
+    if (pathname === "/profile" || pathname === "/profile/edit" || pathname === "/home") {
+        return "/profile";
+    }
+    if (pathname.startsWith("/profile/")) {
+        return "/people";
+    }
+    if (pathname === "/resume") {
+        return "/resume";
+    }
+    if (pathname === "/my-applications") {
+        return "/my-applications";
+    }
+    if (pathname === "/projects") {
+        return "/projects";
+    }
+    if (/^\/projects\/[^/]+\/(manage|workspace|applications|recommendations)(\/|$)/.test(pathname)) {
+        return "/my-projects";
+    }
+    if (/^\/projects\/[^/]+/.test(pathname)) {
+        return "/projects";
+    }
+    if (pathname === "/vacancies" || pathname.startsWith("/vacancies/")) {
+        return "/vacancies";
+    }
+    if (pathname === "/people") {
+        return "/people";
+    }
+    if (pathname === "/my-projects") {
+        return "/my-projects";
+    }
+    if (pathname === "/participating-projects") {
+        return "/participating-projects";
+    }
+    if (pathname === "/create-project") {
+        return "/create-project";
+    }
+    if (pathname === "/hackathons" || pathname.startsWith("/hackathons/")) {
+        return "/hackathons";
+    }
+    if (pathname === "/mentors" || pathname.startsWith("/mentors/")) {
+        return "/mentors";
+    }
+    return null;
+};
 
 const readExpandedGroups = () => {
     try {
@@ -81,7 +130,10 @@ const readExpandedGroups = () => {
 export default function Sidebar() {
     const navigate = useNavigate();
     const location = useLocation();
-    const activeGroupId = findActiveGroupId(location.pathname);
+    const activeItemPath = resolveActiveItem(location.pathname);
+    const activeGroupId = GROUPS.find(
+        group => group.items.some(item => item.path === activeItemPath)
+    )?.id ?? null;
 
     const [expandedGroups, setExpandedGroups] = useState(() => {
         const initial = readExpandedGroups();
@@ -128,14 +180,25 @@ export default function Sidebar() {
         });
     };
 
+    const homeIsActive = activeItemPath === "/dashboard";
+
     return (
         <aside className="sidebar">
             <nav>
                 <div className="sidebar-label">Навигация</div>
+                <button
+                    type="button"
+                    className={`sidebar-home ${homeIsActive ? "active" : ""}`}
+                    onClick={() => navigate("/dashboard")}
+                    aria-current={homeIsActive ? "page" : undefined}
+                >
+                    <House size={17} />
+                    <span>Главная</span>
+                </button>
                 {GROUPS.map(group => {
                     const GroupIcon = group.icon;
                     const isExpanded = expandedGroups.has(group.id);
-                    const groupIsActive = group.items.some(item => isActivePath(location.pathname, item.path));
+                    const groupIsActive = group.id === activeGroupId;
 
                     return (
                         <section
@@ -156,7 +219,7 @@ export default function Sidebar() {
                                 <div className="sidebar-group-items" id={`sidebar-items-${group.id}`}>
                                     {group.items.map(item => {
                                         const ItemIcon = item.icon;
-                                        const itemIsActive = isActivePath(location.pathname, item.path);
+                                        const itemIsActive = activeItemPath === item.path;
 
                                         return (
                                             <button
