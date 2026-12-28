@@ -1,7 +1,9 @@
 package com.teamup.controller;
 
+import com.teamup.dto.request.DeleteNotificationsRequest;
 import com.teamup.dto.response.NotificationResponse;
 import com.teamup.service.NotificationService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -35,5 +37,23 @@ public class NotificationController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void markAllRead() {
         notificationService.markAllRead();
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        notificationService.delete(id);
+    }
+
+    @PostMapping("/delete")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteSelected(@Valid @RequestBody DeleteNotificationsRequest request) {
+        notificationService.deleteSelected(request.getIds());
+    }
+
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteAll() {
+        notificationService.deleteAll();
     }
 }

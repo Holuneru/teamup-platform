@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -59,6 +60,31 @@ public class NotificationService {
     @Transactional
     public void markAllRead() {
         notificationRepository.markAllRead(currentUserId());
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        notificationRepository.deleteByIdAndRecipientId(id, currentUserId());
+    }
+
+    @Transactional
+    public void deleteSelected(List<Long> ids) {
+        if (ids == null) {
+            return;
+        }
+        List<Long> normalizedIds = ids.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (normalizedIds.isEmpty()) {
+            return;
+        }
+        notificationRepository.deleteByIdInAndRecipientId(normalizedIds, currentUserId());
+    }
+
+    @Transactional
+    public void deleteAll() {
+        notificationRepository.deleteAllByRecipientId(currentUserId());
     }
 
     private NotificationResponse toResponse(UserNotification notification) {

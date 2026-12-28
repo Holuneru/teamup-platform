@@ -9,11 +9,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class NotificationServiceTest {
@@ -59,5 +61,32 @@ class NotificationServiceTest {
         )).thenReturn(2L);
 
         assertEquals(2L, service.getUnreadCount());
+    }
+
+    @Test
+    void deleteRemovesOnlyCurrentUsersNotification() {
+        service.delete(10L);
+
+        verify(notificationRepository).deleteByIdAndRecipientId(10L, USER_ID);
+    }
+
+    @Test
+    void deleteSelectedNormalizesIdsAndIgnoresEmptySelection() {
+        service.deleteSelected(null);
+        service.deleteSelected(List.of());
+        service.deleteSelected(Arrays.asList(null, null));
+
+        verifyNoInteractions(notificationRepository);
+
+        service.deleteSelected(Arrays.asList(3L, null, 3L, 4L));
+
+        verify(notificationRepository).deleteByIdInAndRecipientId(List.of(3L, 4L), USER_ID);
+    }
+
+    @Test
+    void deleteAllClearsOnlyCurrentUsersNotifications() {
+        service.deleteAll();
+
+        verify(notificationRepository).deleteAllByRecipientId(USER_ID);
     }
 }
